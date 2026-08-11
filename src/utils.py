@@ -1,0 +1,59 @@
+"""Small shared helpers kept behaviorally compatible with the source Notebook."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+
+
+def ensure_dir(path: str | Path) -> Path:
+    path = Path(path)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def save_json(path: str | Path, obj: dict) -> None:
+    path = Path(path)
+    ensure_dir(path.parent)
+    with path.open("w", encoding="utf-8") as handle:
+        json.dump(obj, handle, indent=2, ensure_ascii=False)
+
+
+def load_json(path: str | Path) -> dict:
+    with Path(path).open(encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def norm_name(value: str) -> str:
+    value = str(value).strip()
+    value = re.sub(r"\s+", "_", value)
+    value = value.replace("-", "_").lower()
+    value = re.sub(r"[^a-z0-9_]", "", value)
+    return re.sub(r"_+", "_", value)
+
+
+def parse_state_set(value: object) -> Optional[set[int]]:
+    """Parse Notebook morphology coding, including polymorphic ``{01}`` values."""
+    if value is None or (isinstance(value, float) and np.isnan(value)):
+        return None
+    text = str(value).strip()
+    if text == "" or text in ["?", "-", "nan", "NaN"]:
+        return None
+    if text.startswith("{") and text.endswith("}"):
+        inside = text[1:-1].strip()
+        if inside == "":
+            return None
+        if re.search(r"[,\s/;]", inside):
+            values = re.findall(r"\d+", inside)
+            return set(map(int, values)) if values else None
+        if all(character.isdigit() for character in inside):
+            return {int(character) for character in inside}
+        values = re.findall(r"\d+", inside)
+        return set(map(int, values)) if values else None
+    if re.fullmatch(r"\d+", text):
+        return {int(text)}
+    values = re.findall(r"\d+", text)
+    return set(map(int, values)) if values else None

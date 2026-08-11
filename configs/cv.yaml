@@ -1,0 +1,6 @@
+base_config: configs/default.yaml
+cv:
+  outer_folds: 5
+  inner_folds: 3
+  split_seed: 0
+  model_seeds: [0, 1, 2, 3]

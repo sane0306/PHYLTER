@@ -1,0 +1,6 @@
+# Override only candidate values when running a hyperparameter search.
+base_config: configs/default.yaml
+tuning:
+  latent_dim: [8]
+  phylo_dim: [6]
+  lr: [0.0005]
