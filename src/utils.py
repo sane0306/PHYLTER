@@ -1,4 +1,5 @@
 """Small shared helpers kept behaviorally compatible with the source Notebook."""
+
 from __future__ import annotations
 
 import json
@@ -15,11 +16,44 @@ def ensure_dir(path: str | Path) -> Path:
     return path
 
 
+def _json_default(obj):
+    """
+    Convert common NumPy objects to standard Python objects so that
+    json.dump() can serialize CV folds, metrics, and configuration values.
+
+    This keeps normal Python objects unchanged and only handles objects
+    that the standard JSON encoder cannot serialize directly.
+    """
+    if isinstance(obj, np.integer):
+        return int(obj)
+
+    if isinstance(obj, np.floating):
+        return float(obj)
+
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+
+    if isinstance(obj, np.ndarray):
+        return obj.tolist()
+
+    raise TypeError(
+        f"Object of type {obj.__class__.__name__} "
+        "is not JSON serializable"
+    )
+
+
 def save_json(path: str | Path, obj: dict) -> None:
     path = Path(path)
     ensure_dir(path.parent)
+
     with path.open("w", encoding="utf-8") as handle:
-        json.dump(obj, handle, indent=2, ensure_ascii=False)
+        json.dump(
+            obj,
+            handle,
+            indent=2,
+            ensure_ascii=False,
+            default=_json_default,
+        )
 
 
 def load_json(path: str | Path) -> dict:
@@ -39,21 +73,30 @@ def parse_state_set(value: object) -> Optional[set[int]]:
     """Parse Notebook morphology coding, including polymorphic ``{01}`` values."""
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return None
+
     text = str(value).strip()
+
     if text == "" or text in ["?", "-", "nan", "NaN"]:
         return None
+
     if text.startswith("{") and text.endswith("}"):
         inside = text[1:-1].strip()
+
         if inside == "":
             return None
+
         if re.search(r"[,\s/;]", inside):
             values = re.findall(r"\d+", inside)
             return set(map(int, values)) if values else None
+
         if all(character.isdigit() for character in inside):
             return {int(character) for character in inside}
+
         values = re.findall(r"\d+", inside)
         return set(map(int, values)) if values else None
+
     if re.fullmatch(r"\d+", text):
         return {int(text)}
+
     values = re.findall(r"\d+", text)
     return set(map(int, values)) if values else None
