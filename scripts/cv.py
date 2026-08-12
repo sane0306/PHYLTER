@@ -13,7 +13,6 @@ from src.config import load_config, project_path
 from src.cv import build_outer_and_inner_folds, load_fold_plan, save_fold_plan
 from src.preprocess import load_processed_bundle
 from src.search import run_outer_evaluation, run_stage
-from src.utils import load_json
 
 
 def _inputs(config: dict):
@@ -40,7 +39,7 @@ def main() -> None:
         return
     if not (fold_dir / "fold_assignments.json").exists():
         raise FileNotFoundError(f"No fixed fold plan at {fold_dir}. Run make-folds once before any CV stage.")
-    decisions = load_json(project_path(args.decisions))
+    decisions = load_config(args.decisions)
     output_root = project_path(config["paths"]["cv_output_root"])
     if args.command == "run-stage":
         if args.stage not in tuning["stages"]:
