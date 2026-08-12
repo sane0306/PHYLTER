@@ -1,6 +1,54 @@
-# Override only candidate values when running a hyperparameter search.
-base_config: configs/default.yaml
-tuning:
-  latent_dim: [8]
-  phylo_dim: [6]
-  lr: [0.0005]
+# The stages must be run in order. No automatic parameter selection is performed.
+base_config: configs/cv.yaml
+
+stages:
+  stage1a_architecture:
+    variant: standard_vae
+    fixed:
+      model.latent_dim: 8
+      loss.beta_kl_final: 0.01
+      cv_final.eta_max: 0.0
+      cv_training.lr: 0.0003
+      cv_training.weight_decay: 0.0001
+    grid:
+      model.hidden_dim: [32, 64, 128]
+      model.d_embed: [4, 8, 16]
+
+  stage1b_optimizer:
+    variant: standard_vae
+    fixed:
+      model.latent_dim: 8
+      loss.beta_kl_final: 0.01
+      cv_final.eta_max: 0.0
+    grid:
+      cv_training.lr: [0.0001, 0.0003, 0.001]
+      cv_training.weight_decay: [0.00001, 0.0001, 0.001]
+
+  stage2_total_latent_dimension:
+    # Capacity is chosen before a phylo/residual allocation exists.
+    variant: standard_vae
+    fixed:
+      cv_final.eta_max: 0.0
+    grid:
+      model.latent_dim: [4, 8, 12, 16]
+
+  stage3_latent_partition:
+    variant: split_vae
+    fixed:
+      cv_final.eta_max: 0.0
+    # Invalid allocations are skipped. Edit candidates after selecting Stage 2 if useful.
+    grid:
+      model.phylo_dim: [4, 6, 7]
+
+  stage4_beta_max:
+    variant: split_vae
+    fixed:
+      cv_final.eta_max: 0.0
+    grid:
+      loss.beta_kl_final: [0.001, 0.003, 0.01, 0.03, 0.1]
+
+  stage5_eta_max:
+    variant: phylter
+    fixed: {}
+    grid:
+      cv_final.eta_max: [0.1, 0.3, 0.6, 1.0, 3.0]
