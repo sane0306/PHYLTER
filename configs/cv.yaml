@@ -1,6 +1,39 @@
+# Nested-CV execution settings. All search runs are intentionally fixed at 100 epochs.
 base_config: configs/default.yaml
+
+paths:
+  cv_output_root: outputs/cv
+
 cv:
   outer_folds: 5
-  inner_folds: 3
+  inner_folds: 4
   split_seed: 0
-  model_seeds: [0, 1, 2, 3]
+  group_column: family
+  clade_column: clade
+  fold_assignment_dir: outputs/cv/folds
+
+cv_training:
+  epochs: 100
+  eval_every: 10
+  lr: 0.0005
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  model_seeds: [0, 1, 2]
+  ablation_model_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  device: auto
+
+# KL is annealed exactly as in the baseline shape; only beta_kl_final is searchable.
+loss:
+  beta_kl_final: 0.01
+  beta_resid_scale: 1.75
+  beta_warmup_frac: 0.10
+  beta_anneal_end_frac: 0.50
+  dist_on_mu: true
+
+# Eta has no schedule in CV. This is the constant weight used on every epoch.
+cv_final:
+  eta_max: 0.6
+
+diagnostics:
+  active_unit_variance_threshold: 0.01
+  kl_activity_threshold: 0.01

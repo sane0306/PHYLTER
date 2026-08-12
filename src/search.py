@@ -1,0 +1,200 @@
+"""Stage-wise nested-CV search, manual decisions, outer evaluation, and ablation."""
+from __future__ import annotations
+
+import itertools
+import json
+from copy import deepcopy
+from pathlib import Path
+from typing import Any
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import torch
+
+from .config import deep_update
+from .cv import FoldAssignment, load_fold_plan
+from .cv_train import evaluate_partition, train_cv_run
+from .diagnostics import summarize_seed_results
+from .seed import set_model_seed
+from .train import resolve_device
+from .utils import ensure_dir, load_json, save_json
+from .variants import build_variant
+
+
+def _set_dotted(mapping: dict[str, Any], dotted: str, value: Any) -> None:
+    target = mapping
+    keys = dotted.split(".")
+    for key in keys[:-1]:
+        target = target.setdefault(key, {})
+    target[keys[-1]] = value
+
+
+def _apply_dotted(base: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
+    result = deepcopy(base)
+    for key, value in values.items():
+        _set_dotted(result, key, value)
+    return result
+
+
+def stage_candidates(stage: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the complete Cartesian grid; no candidate is ranked or removed."""
+    grid = stage.get("grid", {})
+    keys, choices = list(grid), [grid[key] for key in grid]
+    return [dict(zip(keys, values)) for values in itertools.product(*choices)] if keys else [{}]
+
+
+def _valid_candidate(config: dict[str, Any], variant: str) -> bool:
+    """Skip impossible split allocations while preserving every valid candidate."""
+    if variant == "standard_vae":
+        return True
+    latent_dim, phylo_dim = int(config["model"]["latent_dim"]), int(config["model"]["phylo_dim"])
+    return 1 <= phylo_dim < latent_dim
+
+
+def _decisions_for_outer(decisions: dict[str, Any], outer_fold: int, required_stages: list[str]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    fold = decisions.get("outer_folds", {}).get(str(outer_fold), {})
+    for stage in required_stages:
+        chosen = fold.get(stage)
+        if chosen is None:
+            raise ValueError(f"Missing manual decision for outer_fold={outer_fold}, {stage}. Record it in configs/decisions.yaml before continuing.")
+        result.update(chosen)
+    return result
+
+
+def _stage_order(tuning: dict[str, Any]) -> list[str]:
+    return list(tuning["stages"])
+
+
+def _run_context(base: dict[str, Any], tuning: dict[str, Any], stage_name: str, outer_fold: int, decisions: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    ordered = _stage_order(tuning); position = ordered.index(stage_name)
+    inherited = _decisions_for_outer(decisions, outer_fold, ordered[:position]) if position else {}
+    stage = tuning["stages"][stage_name]
+    fixed = stage.get("fixed", {})
+    return _apply_dotted(_apply_dotted(base, inherited), fixed), stage
+
+
+def _annotations(frame: pd.DataFrame, outer_fold: int, inner_fold: int, seed: int, candidate_id: str, candidate: dict[str, Any], variant: str) -> pd.DataFrame:
+    frame = frame.copy()
+    frame["outer_fold"], frame["inner_fold"], frame["seed"] = outer_fold, inner_fold, seed
+    frame["candidate_id"], frame["candidate_json"], frame["variant"] = candidate_id, json.dumps(candidate, sort_keys=True), variant
+    return frame
+
+
+def _stage_figures(summary: pd.DataFrame, output_dir: Path, stage_name: str) -> list[Path]:
+    """Create transparent comparison plots only; no score or automatic winner."""
+    figures: list[Path] = []
+    if summary.empty:
+        return figures
+    for metric in ["recon_mean", "rho_full_mean", "active_units_mean", "mean_kl_activity_mean"]:
+        if metric not in summary:
+            continue
+        plot = summary.copy(); labels = [f"{candidate}\nouter={fold}" for candidate, fold in zip(plot["candidate_id"], plot["outer_fold"])]
+        plt.figure(figsize=(max(8, len(plot) * 0.35), 5))
+        error = plot.get(metric.replace("_mean", "_std"))
+        plt.errorbar(range(len(plot)), plot[metric], yerr=error, fmt="o", capsize=3)
+        plt.xticks(range(len(plot)), labels, rotation=90); plt.ylabel(metric); plt.title(f"{stage_name}: inner-validation seed summary")
+        plt.tight_layout(); path = output_dir / f"{stage_name}_{metric}.png"; plt.savefig(path, dpi=220, bbox_inches="tight"); plt.close(); figures.append(path)
+    return figures
+
+
+def _learning_curve_figures(history: pd.DataFrame, output_dir: Path, stage_name: str) -> list[Path]:
+    """Save candidate-wise mean learning curves; they are descriptive, not rankings."""
+    paths: list[Path] = []
+    if history.empty:
+        return paths
+    for metric in ["loss", "recon", "kl_phylo", "kl_resid", "dist_loss"]:
+        if metric not in history:
+            continue
+        aggregate = history.groupby(["candidate_id", "epoch"], as_index=False)[metric].mean()
+        plt.figure(figsize=(9, 5))
+        for candidate, group in aggregate.groupby("candidate_id"):
+            plt.plot(group["epoch"], group[metric], label=candidate, linewidth=1.0)
+        plt.xlabel("epoch"); plt.ylabel(metric); plt.title(f"{stage_name}: mean training {metric}")
+        plt.legend(fontsize=6, ncol=2); plt.tight_layout()
+        path = output_dir / f"{stage_name}_learning_{metric}.png"; plt.savefig(path, dpi=220, bbox_inches="tight"); plt.close(); paths.append(path)
+    return paths
+
+
+def run_stage(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], stage_name: str, fold_dir: str | Path, output_root: str | Path, decisions: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Evaluate every candidate on fixed nested-CV folds, with no selection step."""
+    outer, inner = load_fold_plan(fold_dir)
+    stage_dir = ensure_dir(Path(output_root) / stage_name)
+    raw_rows, history_rows = [], []
+    device = resolve_device(base["cv_training"]["device"])
+    candidates = stage_candidates(tuning["stages"][stage_name])
+    for outer_fold in range(outer.n_splits):
+        stage_base, stage = _run_context(base, tuning, stage_name, outer_fold, decisions)
+        assignment = inner[outer_fold]
+        for candidate_number, candidate in enumerate(candidates):
+            candidate_id = f"candidate_{candidate_number:03d}"
+            config = _apply_dotted(stage_base, candidate)
+            variant = stage["variant"]
+            if not _valid_candidate(config, variant):
+                continue
+            eta_max = float(config.get("cv_final", {}).get("eta_max", stage.get("eta_max", 0.0)))
+            for inner_fold in range(assignment.n_splits):
+                validation_indices = np.flatnonzero(np.asarray(assignment.fold_by_taxon) == inner_fold)
+                train_indices = np.flatnonzero((np.asarray(assignment.fold_by_taxon) >= 0) & (np.asarray(assignment.fold_by_taxon) != inner_fold))
+                for seed in config["cv_training"]["model_seeds"]:
+                    set_model_seed(int(seed))
+                    model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
+                    history, validation = train_cv_run(model, bundle, train_indices, validation_indices, variant, config, eta_max, stage_dir / "runs" / candidate_id, device, persist=False)
+                    history_rows.append(_annotations(history, outer_fold, inner_fold, int(seed), candidate_id, candidate, variant))
+                    final = validation.loc[validation["epoch"] == validation["epoch"].max()]
+                    raw_rows.append(_annotations(final, outer_fold, inner_fold, int(seed), candidate_id, candidate, variant))
+    raw = pd.concat(raw_rows, ignore_index=True) if raw_rows else pd.DataFrame()
+    history = pd.concat(history_rows, ignore_index=True) if history_rows else pd.DataFrame()
+    raw.to_csv(stage_dir / "inner_validation_all_runs.csv", index=False); history.to_csv(stage_dir / "learning_curves_all_runs.csv", index=False)
+    summary = summarize_seed_results(raw, ["outer_fold", "candidate_id", "candidate_json", "variant"]) if not raw.empty else pd.DataFrame()
+    summary.to_csv(stage_dir / "inner_validation_seed_summary.csv", index=False)
+    _stage_figures(summary, stage_dir, stage_name)
+    _learning_curve_figures(history, stage_dir, stage_name)
+    save_json(stage_dir / "stage_manifest.json", {"stage": stage_name, "variant": tuning["stages"][stage_name]["variant"], "n_candidates": len(candidates), "epochs": base["cv_training"]["epochs"], "outer_splits": outer.n_splits, "inner_splits": next(iter(inner.values())).n_splits})
+    return raw, summary
+
+
+def _final_config_for_outer(base: dict[str, Any], tuning: dict[str, Any], decisions: dict[str, Any], outer_fold: int) -> tuple[dict[str, Any], float]:
+    config = deepcopy(base)
+    for stage_name in _stage_order(tuning):
+        config = _apply_dotted(config, _decisions_for_outer(decisions, outer_fold, [stage_name]))
+    eta_max = float(config.get("cv_final", {}).get("eta_max", 0.0))
+    return config, eta_max
+
+
+def run_outer_evaluation(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], fold_dir: str | Path, output_root: str | Path, decisions: dict[str, Any]) -> pd.DataFrame:
+    """Train only on each outer train partition, then use its outer test partition once."""
+    outer, _ = load_fold_plan(fold_dir); directory = ensure_dir(Path(output_root) / "outer_evaluation"); device = resolve_device(base["cv_training"]["device"])
+    rows = []
+    for outer_fold in range(outer.n_splits):
+        config, eta_max = _final_config_for_outer(base, tuning, decisions, outer_fold)
+        train_indices, test_indices = outer.fold_indices(outer_fold)
+        for seed in config["cv_training"]["model_seeds"]:
+            set_model_seed(int(seed)); model = build_variant("phylter", list(map(int, bundle["cardinals"])), config["model"]).to(device)
+            run_dir = directory / f"outer{outer_fold}" / f"seed{seed}"
+            train_cv_run(model, bundle, train_indices, test_indices, "phylter", config, eta_max, run_dir, device, persist=True, evaluate_during_training=False)
+            test = evaluate_partition(model, bundle, test_indices, "phylter", config["evaluation"], config["diagnostics"], device)
+            rows.append({"outer_fold": outer_fold, "seed": int(seed), "variant": "phylter", "eta_max": eta_max, **test})
+    frame = pd.DataFrame(rows); frame.to_csv(directory / "outer_test_all_runs.csv", index=False)
+    summarize_seed_results(frame, ["outer_fold", "variant", "eta_max"]).to_csv(directory / "outer_test_seed_summary.csv", index=False)
+    return frame
+
+
+def run_ablation(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], fold_dir: str | Path, output_root: str | Path, decisions: dict[str, Any]) -> pd.DataFrame:
+    """Compare the three specified variants using identical outer folds and model seeds."""
+    outer, _ = load_fold_plan(fold_dir); directory = ensure_dir(Path(output_root) / "ablation"); device = resolve_device(base["cv_training"]["device"])
+    rows = []
+    for outer_fold in range(outer.n_splits):
+        config, eta_max = _final_config_for_outer(base, tuning, decisions, outer_fold); train_indices, test_indices = outer.fold_indices(outer_fold)
+        variants = [("standard_vae", 0.0), ("split_vae", 0.0), ("phylter", eta_max)]
+        for variant, eta in variants:
+            for seed in config["cv_training"].get("ablation_model_seeds", config["cv_training"]["model_seeds"]):
+                set_model_seed(int(seed)); model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
+                run_dir = directory / variant / f"outer{outer_fold}" / f"seed{seed}"
+                train_cv_run(model, bundle, train_indices, test_indices, variant, config, eta, run_dir, device, persist=True, evaluate_during_training=False)
+                test = evaluate_partition(model, bundle, test_indices, variant, config["evaluation"], config["diagnostics"], device)
+                rows.append({"outer_fold": outer_fold, "seed": int(seed), "variant": variant, "eta_max": eta, **test})
+    frame = pd.DataFrame(rows); frame.to_csv(directory / "outer_test_all_runs.csv", index=False)
+    summarize_seed_results(frame, ["outer_fold", "variant", "eta_max"]).to_csv(directory / "outer_test_seed_summary.csv", index=False)
+    return frame

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nested-CV entry point reserved for future held-out morphology experiments."""
+"""Generate fixed folds, run one manual-CV stage, or run final outer evaluation."""
 from __future__ import annotations
 
 import argparse
@@ -9,18 +9,47 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.config import load_config
-from src.seed import split_random_state
+from src.config import load_config, project_path
+from src.cv import build_outer_and_inner_folds, load_fold_plan, save_fold_plan
+from src.preprocess import load_processed_bundle
+from src.search import run_outer_evaluation, run_stage
+from src.utils import load_json
+
+
+def _inputs(config: dict):
+    bundle = load_processed_bundle(project_path(config["paths"]["processed_bundle"]))
+    fold_dir = project_path(config["cv"]["fold_assignment_dir"])
+    return bundle, fold_dir
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(); parser.add_argument("--config", default="configs/cv.yaml")
-    args = parser.parse_args(); config = load_config(args.config); cv = config["cv"]
-    split_seed = split_random_state(cv["split_seed"])
-    raise NotImplementedError(
-        f"Nested CV is intentionally not executed yet (outer={cv['outer_folds']}, inner={cv['inner_folds']}, split_seed={split_seed}). "
-        "L20 has no data split; adding one requires an explicitly validated held-out evaluation specification."
-    )
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default="configs/cv.yaml")
+    parser.add_argument("--tuning-config", default="configs/tuning.yaml")
+    parser.add_argument("--decisions", default="configs/decisions.yaml")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("make-folds")
+    stage = commands.add_parser("run-stage"); stage.add_argument("--stage", required=True)
+    commands.add_parser("outer-evaluate")
+    args = parser.parse_args()
+    config = load_config(args.config); tuning = load_config(args.tuning_config); bundle, fold_dir = _inputs(config)
+    if args.command == "make-folds":
+        outer, inner = build_outer_and_inner_folds(bundle["family_labels"], bundle["clade_labels"], config["cv"]["outer_folds"], config["cv"]["inner_folds"], config["cv"]["split_seed"])
+        save_fold_plan(fold_dir, outer, inner, bundle["leaf_names"], bundle["family_labels"], bundle["clade_labels"])
+        print(f"Saved fixed fold plan: {fold_dir}")
+        return
+    if not (fold_dir / "fold_assignments.json").exists():
+        raise FileNotFoundError(f"No fixed fold plan at {fold_dir}. Run make-folds once before any CV stage.")
+    decisions = load_json(project_path(args.decisions))
+    output_root = project_path(config["paths"]["cv_output_root"])
+    if args.command == "run-stage":
+        if args.stage not in tuning["stages"]:
+            raise KeyError(f"Unknown stage {args.stage}. Available: {list(tuning['stages'])}")
+        _, summary = run_stage(bundle, config, tuning, args.stage, fold_dir, output_root, decisions)
+        print(f"Saved {args.stage} summary with {len(summary)} rows to {output_root / args.stage}")
+    else:
+        frame = run_outer_evaluation(bundle, config, tuning, fold_dir, output_root, decisions)
+        print(f"Saved outer-test results with {len(frame)} runs to {output_root / 'outer_evaluation'}")
 
 
 if __name__ == "__main__":

@@ -42,6 +42,10 @@ The default config is the L20 baseline: latent dimension 8, phylogeny dimension 
 
 `training.model_seeds` controls model initialization/training randomness. `training.split_seed` is stored separately and does not alter the present all-data L20 workflow.
 
+## Google Colab
+
+Use `notebooks/Colab_train.ipynb` for the full Colab workflow: GitHub clone → Google Drive data copy → preprocessing → training → figures → Google Drive result copy. Edit the clearly marked GitHub and Drive path cells before running. `notebooks/Colab_results.ipynb` reloads saved results from Google Drive and regenerates summaries and figures without training.
+
 ## Evaluate and summarize
 
 ```bash
@@ -57,7 +61,30 @@ Open `notebooks/Analysis.ipynb` for saved-result summaries and `notebooks/Figure
 
 ## Cross-validation
 
-`configs/cv.yaml` reserves independent outer/inner fold counts and a split seed. `scripts/cv.py` intentionally refuses to invent a split protocol: L20 trains on all taxa and does not specify held-out morphology semantics. Once a CV design is defined and validated against the study question, this isolated entry point can add it without changing model-seed behavior or the L20 baseline.
+CV and tuning are isolated from the L20 baseline in `configs/cv.yaml`, `configs/tuning.yaml`, and `scripts/cv.py`. They use 100 epochs, AdamW, fixed model seeds, fixed all-data state vocabulary, fixed folds, KL annealing, and a constant phylogenetic-loss weight. They never alter `scripts/train.py`.
+
+```bash
+# Run once: assign whole Families to balanced fixed outer/inner folds.
+python scripts/cv.py make-folds
+
+# Stage 1 needs no prior manual decision.
+python scripts/cv.py run-stage --stage stage1_architecture_optimizer
+```
+
+After reviewing `outputs/cv/stage1_architecture_optimizer/`, record the selected candidate's dotted settings in `configs/decisions.yaml` for every outer fold. Then run each subsequent stage in order:
+
+```bash
+python scripts/cv.py run-stage --stage stage2_total_latent_dimension
+python scripts/cv.py run-stage --stage stage3_latent_partition
+python scripts/cv.py run-stage --stage stage4_beta_max
+python scripts/cv.py run-stage --stage stage5_eta_max
+python scripts/cv.py outer-evaluate
+python scripts/ablation.py
+```
+
+No validation score is used to choose a winner automatically. Each stage writes raw per-seed validation data, seed mean/standard deviation tables, learning curves, and comparison figures. `decisions.yaml` is the researcher-controlled audit trail and must be populated per outer fold using inner-CV results only. Outer-test taxa are evaluated only after the outer-train model is complete. Families never cross folds; the greedy fold assignment balances taxon counts and the observed `Clade` composition, and its exact assignments and balance tables are saved under `outputs/cv/folds/`.
+
+Stage 1 and Stage 2 are Standard VAE controls: Stage 1 fixes `latent_dim=8`, `beta_max=0.01`, and `eta=0`; Stage 2 selects total latent capacity before a split allocation exists. Stage 3 introduces the phylo/residual split, Stage 4 searches only `beta_max` using the fixed KL annealing shape, and Stage 5 searches a constant `eta_max` applied for all 100 epochs. Edit Stage 3's allocation list after Stage 2 where necessary; invalid allocations are skipped rather than silently changed.
 
 ## Project layout
 
