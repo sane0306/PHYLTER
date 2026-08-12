@@ -140,10 +140,95 @@ def run_stage(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], stage_
                 for seed in config["cv_training"]["model_seeds"]:
                     set_model_seed(int(seed))
                     model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
-                    history, validation = train_cv_run(model, bundle, train_indices, validation_indices, variant, config, eta_max, stage_dir / "runs" / candidate_id, device, persist=False)
-                    history_rows.append(_annotations(history, outer_fold, inner_fold, int(seed), candidate_id, candidate, variant))
-                    final = validation.loc[validation["epoch"] == validation["epoch"].max()]
-                    raw_rows.append(_annotations(final, outer_fold, inner_fold, int(seed), candidate_id, candidate, variant))
+                    history, validation = train_cv_run(
+                        model,
+                        bundle,
+                        train_indices,
+                        validation_indices,
+                        variant,
+                        config,
+                        eta_max,
+                        stage_dir / "runs" / candidate_id,
+                        device,
+                        persist=False
+                    )
+
+                    # 最終epochのvalidation結果を取得
+                    final = validation.loc[
+                        validation["epoch"] == validation["epoch"].max()
+                    ]
+
+                    # 結果保存用
+                    annotated_final = _annotations(
+                        final,
+                        outer_fold,
+                        inner_fold,
+                        int(seed),
+                        candidate_id,
+                        candidate,
+                        variant
+                    )
+
+                    annotated_history = _annotations(
+                        history,
+                        outer_fold,
+                        inner_fold,
+                        int(seed),
+                        candidate_id,
+                        candidate,
+                        variant
+                    )
+
+                    raw_rows.append(annotated_final)
+                    history_rows.append(annotated_history)
+
+                    # 途中経過保存
+                    progress_file = stage_dir / "progress.csv"
+
+                    pd.DataFrame(
+                        [{
+                            "outer_fold": outer_fold,
+                            "inner_fold": inner_fold,
+                            "seed": int(seed),
+                            "candidate_id": candidate_id,
+                            **candidate,
+                        }]
+                    ).to_csv(
+                        progress_file,
+                        mode="a",
+                        header=not progress_file.exists(),
+                        index=False,
+                    )
+                    raw_rows.append(annotated_final)
+                    annotated_history = _annotations(
+                        history,
+                        outer_fold,
+                        inner_fold,
+                        int(seed),
+                        candidate_id,
+                        candidate,
+                        variant
+                    )
+                    history_rows.append(annotated_history)
+                    # ---- incremental save ----
+                    annotated_final.to_csv(
+                        stage_dir / "last_completed_run.csv",
+                        index=False
+                    )
+
+                    with open(stage_dir / "completed_runs.jsonl", "a") as f:
+                        f.write(
+                            json.dumps(
+                                {
+                                    "outer_fold": outer_fold,
+                                    "inner_fold": inner_fold,
+                                    "seed": int(seed),
+                                    "candidate_id": candidate_id,
+                                    "candidate": candidate,
+                                }
+                            )
+                            + "\n"
+                        )
     raw = pd.concat(raw_rows, ignore_index=True) if raw_rows else pd.DataFrame()
     history = pd.concat(history_rows, ignore_index=True) if history_rows else pd.DataFrame()
     raw.to_csv(stage_dir / "inner_validation_all_runs.csv", index=False); history.to_csv(stage_dir / "learning_curves_all_runs.csv", index=False)
