@@ -1,8 +1,3 @@
 # Researcher decisions only. Fill each outer fold after reviewing that fold's
 # inner-CV summaries. Do not use any outer-test result to populate this file.
-outer_folds:
-  "0": {}
-  "1": {}
-  "2": {}
-  "3": {}
-  "4": {}
+outer_folds: {}
