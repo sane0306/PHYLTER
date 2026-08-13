@@ -13,12 +13,12 @@ cv:
   fold_assignment_dir: outputs/cv/folds
 
 cv_training:
-  epochs: 100
+  epochs: 150
   eval_every: 10
   lr: 0.0005
   weight_decay: 0.0001
   grad_clip: 1.0
-  model_seeds: [0]
+  model_seeds: [0, 1, 2]
   ablation_model_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   device: auto
 
