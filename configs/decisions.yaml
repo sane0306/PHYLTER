@@ -1,3 +1,23 @@
 # Researcher decisions only. Fill each outer fold after reviewing that fold's
 # inner-CV summaries. Do not use any outer-test result to populate this file.
-outer_folds: {}
+outer_folds:
+  '0':
+    stage1a_architecture:
+      model.hidden_dim: 128
+      model.d_embed: 4
+  '1':
+    stage1a_architecture:
+      model.hidden_dim: 128
+      model.d_embed: 4
+  '2':
+    stage1a_architecture:
+      model.hidden_dim: 128
+      model.d_embed: 4
+  '3':
+    stage1a_architecture:
+      model.hidden_dim: 128
+      model.d_embed: 4
+  '4':
+    stage1a_architecture:
+      model.hidden_dim: 128
+      model.d_embed: 4
