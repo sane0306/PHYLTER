@@ -11,8 +11,8 @@ stages:
       cv_training.lr: 0.0003
       cv_training.weight_decay: 0.0001
     grid:
-      model.hidden_dim: [32, 64, 128]
-      model.d_embed: [4, 8, 16]
+      model.hidden_dim: [128]
+      model.d_embed: [4, 8]
 
   stage1b_optimizer:
     variant: standard_vae
