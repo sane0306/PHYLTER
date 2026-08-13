@@ -4,20 +4,20 @@ outer_folds:
   '0':
     stage1a_architecture:
       model.hidden_dim: 128
-      model.d_embed: 4
+      model.d_embed: 8
   '1':
     stage1a_architecture:
       model.hidden_dim: 128
-      model.d_embed: 4
+      model.d_embed: 8
   '2':
     stage1a_architecture:
       model.hidden_dim: 128
-      model.d_embed: 4
+      model.d_embed: 8
   '3':
     stage1a_architecture:
       model.hidden_dim: 128
-      model.d_embed: 4
+      model.d_embed: 8
   '4':
     stage1a_architecture:
       model.hidden_dim: 128
-      model.d_embed: 4
+      model.d_embed: 8
