@@ -13,7 +13,7 @@ cv:
   fold_assignment_dir: outputs/cv/folds
 
 cv_training:
-  epochs: 150
+  epochs: 100
   eval_every: 10
   lr: 0.0005
   weight_decay: 0.0001
