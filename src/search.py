@@ -199,17 +199,7 @@ def run_stage(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], stage_
                         header=not progress_file.exists(),
                         index=False,
                     )
-                    raw_rows.append(annotated_final)
-                    annotated_history = _annotations(
-                        history,
-                        outer_fold,
-                        inner_fold,
-                        int(seed),
-                        candidate_id,
-                        candidate,
-                        variant
-                    )
-                    history_rows.append(annotated_history)
+
                     # ---- incremental save ----
                     annotated_final.to_csv(
                         stage_dir / "last_completed_run.csv",
