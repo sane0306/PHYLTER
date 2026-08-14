@@ -21,8 +21,8 @@ stages:
       loss.beta_kl_final: 0.01
       cv_final.eta_max: 0.6
     grid:
-      cv_training.lr: [0.0001, 0.0003, 0.001]
-      cv_training.weight_decay: [0.00001, 0.0001, 0.001]
+      cv_training.lr: [0.003]
+      cv_training.weight_decay: [0.0001]
 
   stage2_total_latent_dimension:
     # Capacity is chosen before a phylo/residual allocation exists.
