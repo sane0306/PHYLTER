@@ -5,19 +5,38 @@ outer_folds:
     stage1a_architecture:
       model.hidden_dim: 128
       model.d_embed: 8
+    stage1b_optimizer:
+      cv_training.lr: 0.001
+      cv_training.weight_decay: 0.0001
+
   '1':
     stage1a_architecture:
       model.hidden_dim: 128
       model.d_embed: 8
+    stage1b_optimizer:
+      cv_training.lr: 0.001
+      cv_training.weight_decay: 0.0001
+
   '2':
     stage1a_architecture:
       model.hidden_dim: 128
       model.d_embed: 8
+    stage1b_optimizer:
+      cv_training.lr: 0.001
+      cv_training.weight_decay: 0.0001
+
   '3':
     stage1a_architecture:
       model.hidden_dim: 128
       model.d_embed: 8
+    stage1b_optimizer:
+      cv_training.lr: 0.001
+      cv_training.weight_decay: 0.0001
+
   '4':
     stage1a_architecture:
       model.hidden_dim: 128
       model.d_embed: 8
+    stage1b_optimizer:
+      cv_training.lr: 0.001
+      cv_training.weight_decay: 0.0001
