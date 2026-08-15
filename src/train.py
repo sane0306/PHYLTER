@@ -30,8 +30,10 @@ def train_one_seed(model, ymask, soft_targets, tree_leaf, config: dict, out_dir:
         recon = categorical_reconstruction_loss(out["logits_list"], mask, targets)
         kl_phylo = kl_standard_normal(out["mu_phylo"], out["lv_phylo"])
         kl_resid = kl_standard_normal(out["mu_resid"], out["lv_resid"]) if out["mu_resid"] is not None else torch.tensor(0.0, device=device)
-        beta_phylo = ramp_schedule(epoch, train_cfg["epochs"], 0.0, loss_cfg["beta_kl_final"], loss_cfg["beta_warmup_frac"], loss_cfg["beta_anneal_end_frac"])
-        beta_resid = beta_phylo * loss_cfg["beta_resid_scale"]
+        beta_phylo_final = loss_cfg.get("beta_phylo_final", loss_cfg["beta_kl_final"])
+        beta_resid_final = loss_cfg.get( "beta_resid_final", beta_phylo_final * loss_cfg.get("beta_resid_scale", 1.0))
+        beta_phylo = ramp_schedule(epoch, train_cfg["epochs"], 0.0, beta_phylo_final, loss_cfg["beta_warmup_frac"], loss_cfg["beta_anneal_end_frac"])
+        beta_resid = ramp_schedule(epoch, train_cfg["epochs"], 0.0, beta_resid_final, loss_cfg["beta_warmup_frac"], loss_cfg["beta_anneal_end_frac"])
         eta_dist = ramp_schedule(epoch, train_cfg["epochs"], loss_cfg["eta_dist_start"], loss_cfg["eta_dist_end"], loss_cfg["dist_warmup_frac"], loss_cfg["dist_anneal_end_frac"])
         z_for_dist = out["mu_phylo"] if loss_cfg["dist_on_mu"] else out["z_phylo"]
         dist_loss = pairwise_dist_loss(z_for_dist, tree)
