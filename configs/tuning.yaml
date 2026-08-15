@@ -38,7 +38,7 @@ stages:
       cv_final.eta_max: 0.0
     # Invalid allocations are skipped. Edit candidates after selecting Stage 2 if useful.
     grid:
-      model.phylo_dim: [4, 6, 7]
+      model.phylo_dim: [5]
 
   stage4_beta_max:
     variant: split_vae
