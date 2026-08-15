@@ -8,6 +8,8 @@ outer_folds:
     stage1b_optimizer:
       cv_training.lr: 0.001
       cv_training.weight_decay: 0.0001
+    stage2_total_latent_dimension:
+      model.latent_dim: 8
 
   '1':
     stage1a_architecture:
@@ -16,6 +18,8 @@ outer_folds:
     stage1b_optimizer:
       cv_training.lr: 0.001
       cv_training.weight_decay: 0.0001
+    stage2_total_latent_dimension:
+      model.latent_dim: 8
 
   '2':
     stage1a_architecture:
@@ -24,6 +28,8 @@ outer_folds:
     stage1b_optimizer:
       cv_training.lr: 0.001
       cv_training.weight_decay: 0.0001
+    stage2_total_latent_dimension:
+      model.latent_dim: 8
 
   '3':
     stage1a_architecture:
@@ -32,6 +38,8 @@ outer_folds:
     stage1b_optimizer:
       cv_training.lr: 0.001
       cv_training.weight_decay: 0.0001
+    stage2_total_latent_dimension:
+      model.latent_dim: 8
 
   '4':
     stage1a_architecture:
@@ -40,3 +48,5 @@ outer_folds:
     stage1b_optimizer:
       cv_training.lr: 0.001
       cv_training.weight_decay: 0.0001
+    stage2_total_latent_dimension:
+      model.latent_dim: 8
