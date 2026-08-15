@@ -10,6 +10,8 @@ outer_folds:
       cv_training.weight_decay: 0.0001
     stage2_total_latent_dimension:
       model.latent_dim: 8
+    stage3_latent_partition:
+      model.phylo_dim: 6
 
   '1':
     stage1a_architecture:
@@ -20,6 +22,8 @@ outer_folds:
       cv_training.weight_decay: 0.0001
     stage2_total_latent_dimension:
       model.latent_dim: 8
+    stage3_latent_partition:
+      model.phylo_dim: 6
 
   '2':
     stage1a_architecture:
@@ -30,6 +34,8 @@ outer_folds:
       cv_training.weight_decay: 0.0001
     stage2_total_latent_dimension:
       model.latent_dim: 8
+    stage3_latent_partition:
+      model.phylo_dim: 6
 
   '3':
     stage1a_architecture:
@@ -40,6 +46,8 @@ outer_folds:
       cv_training.weight_decay: 0.0001
     stage2_total_latent_dimension:
       model.latent_dim: 8
+    stage3_latent_partition:
+      model.phylo_dim: 6
 
   '4':
     stage1a_architecture:
@@ -50,3 +58,5 @@ outer_folds:
       cv_training.weight_decay: 0.0001
     stage2_total_latent_dimension:
       model.latent_dim: 8
+    stage3_latent_partition:
+      model.phylo_dim: 6
