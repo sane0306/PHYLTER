@@ -47,6 +47,14 @@ stages:
     grid:
       loss.beta_kl_final: [0.001, 0.003, 0.01, 0.03, 0.1]
 
+  stage4b_independent_kl:
+    variant: split_vae
+    fixed:
+      cv_final.eta_max: 0.0
+    grid:
+      loss.beta_phylo_final: [0.001, 0.003, 0.01]
+      loss.beta_resid_final: [0.001, 0.003, 0.01]
+
   stage5_eta_max:
     variant: phylter
     fixed: {}
