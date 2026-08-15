@@ -77,20 +77,74 @@ def train_cv_run(
     for epoch in range(1, int(train_cfg["epochs"]) + 1):
         model.train(); optimizer.zero_grad(set_to_none=True); out = model(targets, sample=True)
         recon = categorical_reconstruction_loss(out["logits_list"], mask, targets)
-        beta = ramp_schedule(epoch, train_cfg["epochs"], 0.0, loss_cfg["beta_kl_final"], loss_cfg["beta_warmup_frac"], loss_cfg["beta_anneal_end_frac"])
+        shared_beta = ramp_schedule(
+            epoch,
+            train_cfg["epochs"],
+            0.0,
+            loss_cfg["beta_kl_final"],
+            loss_cfg["beta_warmup_frac"],
+            loss_cfg["beta_anneal_end_frac"],
+        )
+
         if variant == "standard_vae":
-            kl_phylo = kl_standard_normal(out["mu"], out["logvar"]); kl_resid = torch.tensor(0.0, device=device); distance = torch.tensor(0.0, device=device)
-            loss = recon + beta * kl_phylo
+            kl_phylo = kl_standard_normal(out["mu"], out["logvar"])
+            kl_resid = torch.tensor(0.0, device=device)
+            distance = torch.tensor(0.0, device=device)
+
+            beta_phylo = shared_beta
+            beta_resid = 0.0
+            loss = recon + beta_phylo * kl_phylo
+
         else:
             kl_phylo = kl_standard_normal(out["mu_phylo"], out["lv_phylo"])
             kl_resid = kl_standard_normal(out["mu_resid"], out["lv_resid"])
-            distance = pairwise_dist_loss(out["mu_phylo"] if loss_cfg["dist_on_mu"] else out["z_phylo"], tree) if eta_max > 0 else torch.tensor(0.0, device=device)
-            loss = recon + beta * kl_phylo + beta * loss_cfg["beta_resid_scale"] * kl_resid + float(eta_max) * distance
+
+            beta_phylo_final = loss_cfg.get(
+                "beta_phylo_final",
+                loss_cfg["beta_kl_final"],
+            )
+            beta_resid_final = loss_cfg.get(
+                "beta_resid_final",
+                beta_phylo_final * loss_cfg.get("beta_resid_scale", 1.0),
+            )
+
+            beta_phylo = ramp_schedule(
+                epoch,
+                train_cfg["epochs"],
+                0.0,
+                beta_phylo_final,
+                loss_cfg["beta_warmup_frac"],
+                loss_cfg["beta_anneal_end_frac"],
+            )
+            beta_resid = ramp_schedule(
+                epoch,
+                train_cfg["epochs"],
+                0.0,
+                beta_resid_final,
+                loss_cfg["beta_warmup_frac"],
+                loss_cfg["beta_anneal_end_frac"],
+            )
+
+            distance = (
+                pairwise_dist_loss(
+                    out["mu_phylo"] if loss_cfg["dist_on_mu"] else out["z_phylo"],
+                    tree,
+                )
+                if eta_max > 0
+                else torch.tensor(0.0, device=device)
+            )
+
+            loss = (
+                recon
+                + beta_phylo * kl_phylo
+                + beta_resid * kl_resid
+                + float(eta_max) * distance
+            )
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Non-finite CV loss at epoch {epoch}: {loss.item()}")
         loss.backward(); grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), train_cfg["grad_clip"]); optimizer.step()
         history.append({"epoch": epoch, "loss": float(loss.item()), "recon": float(recon.item()), "kl_phylo": float(kl_phylo.item()), "kl_resid": float(kl_resid.item()),
-                        "dist_loss": float(distance.item()), "beta": beta, "eta": float(eta_max), "grad_norm": float(grad_norm), "lr": float(optimizer.param_groups[0]["lr"])})
+                        "dist_loss": float(distance.item()),"beta": beta_phylo, "beta_phylo": beta_phylo, "beta_resid": beta_resid, "eta": float(eta_max), "grad_norm": float(grad_norm), "lr": float(optimizer.param_groups[0]["lr"])})
         if evaluate_during_training and (epoch == 1 or epoch % int(train_cfg["eval_every"]) == 0 or epoch == int(train_cfg["epochs"])):
             validation = evaluate_partition(model, bundle, validation_indices, variant, evaluation, diagnostic_cfg, device)
             evaluation_rows.append({"epoch": epoch, **validation})
