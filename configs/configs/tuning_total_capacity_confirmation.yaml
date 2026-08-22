@@ -1,0 +1,26 @@
+# Confirmatory total-capacity analysis.
+# This is not used to change the completed outer evaluation.
+base_config: configs/tuning.yaml
+
+stages:
+  stage6_total_capacity_confirmation:
+    variant: standard_vae
+
+    # Fix parameters that are meaningful before latent partitioning.
+    fixed:
+      model.hidden_dim: 128
+      model.d_embed: 8
+
+      cv_training.epochs: 100
+      cv_training.lr: 0.001
+      cv_training.weight_decay: 0.0001
+      cv_training.model_seeds: [0, 1, 2, 3]
+
+      # Shared KL weight for the unsplit VAE.
+      loss.beta_kl_final: 0.003
+
+      # Eta is inapplicable without a phylogenetic subspace.
+      cv_final.eta_max: 0.0
+
+    grid:
+      model.latent_dim: [4, 8, 12, 16]
