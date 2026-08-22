@@ -28,8 +28,11 @@ def main() -> None:
     parser.add_argument("--decisions", default="configs/decisions.yaml")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("make-folds")
-    stage = commands.add_parser("run-stage"); stage.add_argument("--stage", required=True)
-    commands.add_parser("outer-evaluate")
+    stage = commands.add_parser("run-stage")
+    stage.add_argument("--stage", required=True)
+    stage.add_argument("--no-resume", action="store_true", help="Re-run completed inner-CV seed/fold runs.")
+    outer_evaluate = commands.add_parser("outer-evaluate")
+    outer_evaluate.add_argument("--no-resume", action="store_true", help="Re-run outer-fold seed runs already listed in the result CSV.")
     args = parser.parse_args()
     config = load_config(args.config); tuning = load_config(args.tuning_config); bundle, fold_dir = _inputs(config)
     if args.command == "make-folds":
@@ -44,10 +47,10 @@ def main() -> None:
     if args.command == "run-stage":
         if args.stage not in tuning["stages"]:
             raise KeyError(f"Unknown stage {args.stage}. Available: {list(tuning['stages'])}")
-        _, summary = run_stage(bundle, config, tuning, args.stage, fold_dir, output_root, decisions)
+        _, summary = run_stage(bundle, config, tuning, args.stage, fold_dir, output_root, decisions, resume=not args.no_resume)
         print(f"Saved {args.stage} summary with {len(summary)} rows to {output_root / args.stage}")
     else:
-        frame = run_outer_evaluation(bundle, config, tuning, fold_dir, output_root, decisions)
+        frame = run_outer_evaluation(bundle, config, tuning, fold_dir, output_root, decisions, resume=not args.no_resume)
         print(f"Saved outer-test results with {len(frame)} runs to {output_root / 'outer_evaluation'}")
 
 
