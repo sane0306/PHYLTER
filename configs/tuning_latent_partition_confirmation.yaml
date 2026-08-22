@@ -1,0 +1,30 @@
+# Confirmatory latent-partition analysis for the Supplementary Appendix.
+# This separate tuning file is descriptive only: it is not part of the
+# sequential selection path and must not be used for outer evaluation.
+
+stages:
+  stage6_latent_partition_confirmation:
+    variant: phylter
+
+    # Hold the final PHYLTER configuration fixed.  Only phylo_dim varies;
+    # residual_dim is therefore latent_dim - phylo_dim.
+    fixed:
+      model.latent_dim: 8
+      model.hidden_dim: 128
+      model.d_embed: 8
+
+      cv_training.epochs: 100
+      cv_training.lr: 0.001
+      cv_training.weight_decay: 0.0001
+      cv_training.model_seeds: [0, 1, 2, 3, 4]
+
+      # Independently selected KL weights, shared by every allocation.
+      loss.beta_phylo_final: 0.001
+      loss.beta_resid_final: 0.01
+
+      # Final selected phylogenetic-distance weight.
+      cv_final.eta_max: 1.0
+
+    grid:
+      # With latent_dim=8, these are 4/4, 5/3, 6/2, and 7/1.
+      model.phylo_dim: [4, 5, 6, 7]
