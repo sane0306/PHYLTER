@@ -99,29 +99,57 @@ def _stage_figures(summary: pd.DataFrame, output_dir: Path, stage_name: str) -> 
     return figures
 
 
-def _learning_curve_figures(history: pd.DataFrame, output_dir: Path, stage_name: str) -> list[Path]:
-    """Save candidate-wise mean learning curves; they are descriptive, not rankings."""
+def _learning_curve_figures(train_history: pd.DataFrame, validation_history: pd.DataFrame, output_dir: Path, stage_name: str) -> list[Path]:
+    """Save descriptive inner-CV training/validation curves for every candidate."""
     paths: list[Path] = []
-    if history.empty:
+    if train_history.empty or validation_history.empty:
         return paths
     for metric in ["loss", "recon", "kl_phylo", "kl_resid", "dist_loss"]:
-        if metric not in history:
+        if metric not in train_history or metric not in validation_history:
             continue
-        aggregate = history.groupby(["candidate_id", "epoch"], as_index=False)[metric].mean()
+        train_aggregate = train_history.groupby(["candidate_id", "epoch"])[metric].agg(["mean", "std", "count"]).reset_index()
+        validation_aggregate = validation_history.groupby(["candidate_id", "epoch"])[metric].agg(["mean", "std", "count"]).reset_index()
         plt.figure(figsize=(9, 5))
-        for candidate, group in aggregate.groupby("candidate_id"):
-            plt.plot(group["epoch"], group[metric], label=candidate, linewidth=1.0)
-        plt.xlabel("epoch"); plt.ylabel(metric); plt.title(f"{stage_name}: mean training {metric}")
+        for candidate in sorted(train_aggregate["candidate_id"].unique()):
+            train_group = train_aggregate.loc[train_aggregate["candidate_id"] == candidate]
+            validation_group = validation_aggregate.loc[validation_aggregate["candidate_id"] == candidate]
+            plt.plot(train_group["epoch"], train_group["mean"], label=f"{candidate} train", linewidth=1.2)
+            plt.plot(validation_group["epoch"], validation_group["mean"], label=f"{candidate} validation", linewidth=1.2, linestyle="--")
+            train_sd = train_group["std"].fillna(0.0)
+            validation_sd = validation_group["std"].fillna(0.0)
+            plt.fill_between(train_group["epoch"], train_group["mean"] - train_sd, train_group["mean"] + train_sd, alpha=0.12)
+            plt.fill_between(validation_group["epoch"], validation_group["mean"] - validation_sd, validation_group["mean"] + validation_sd, alpha=0.12)
+        plt.xlabel("epoch"); plt.ylabel(metric); plt.title(f"{stage_name}: inner-CV training and validation {metric}")
         plt.legend(fontsize=6, ncol=2); plt.tight_layout()
-        path = output_dir / f"{stage_name}_learning_{metric}.png"; plt.savefig(path, dpi=220, bbox_inches="tight"); plt.close(); paths.append(path)
+        path = output_dir / f"{stage_name}_train_validation_{metric}.png"; plt.savefig(path, dpi=220, bbox_inches="tight"); plt.close(); paths.append(path)
     return paths
 
 
-def run_stage(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], stage_name: str, fold_dir: str | Path, output_root: str | Path, decisions: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
+def _load_completed_inner_run(run_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+    """Return a complete persisted inner-CV run, never accepting the old empty validation CSVs."""
+    train_path, validation_path = run_dir / "train_history.csv", run_dir / "validation_history.csv"
+    if not (train_path.exists() and validation_path.exists()):
+        return None
+    train_history, validation_history = pd.read_csv(train_path), pd.read_csv(validation_path)
+    if train_history.empty or validation_history.empty or "epoch" not in validation_history:
+        return None
+    return train_history, validation_history
+
+
+def run_stage(
+    bundle: dict,
+    base: dict[str, Any],
+    tuning: dict[str, Any],
+    stage_name: str,
+    fold_dir: str | Path,
+    output_root: str | Path,
+    decisions: dict[str, Any],
+    resume: bool = True,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Evaluate every candidate on fixed nested-CV folds, with no selection step."""
     outer, inner = load_fold_plan(fold_dir)
     stage_dir = ensure_dir(Path(output_root) / stage_name)
-    raw_rows, history_rows = [], []
+    raw_rows, train_history_rows, validation_history_rows = [], [], []
     device = resolve_device(base["cv_training"]["device"])
     candidates = stage_candidates(tuning["stages"][stage_name])
     for outer_fold in range(outer.n_splits):
@@ -138,25 +166,27 @@ def run_stage(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], stage_
                 validation_indices = np.flatnonzero(np.asarray(assignment.fold_by_taxon) == inner_fold)
                 train_indices = np.flatnonzero((np.asarray(assignment.fold_by_taxon) >= 0) & (np.asarray(assignment.fold_by_taxon) != inner_fold))
                 for seed in config["cv_training"]["model_seeds"]:
-                    set_model_seed(int(seed))
-                    model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
-                    history, validation = train_cv_run(
-                        model,
-                        bundle,
-                        train_indices,
-                        validation_indices,
-                        variant,
-                        config,
-                        eta_max,
-                        stage_dir / "runs" / candidate_id,
-                        device,
-                        persist=False
-                    )
+                    run_dir = stage_dir / "runs" / candidate_id / f"outer{outer_fold}" / f"inner{inner_fold}" / f"seed{seed}"
+                    completed = _load_completed_inner_run(run_dir) if resume else None
+                    if completed is None:
+                        set_model_seed(int(seed))
+                        model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
+                        history, validation = train_cv_run(
+                            model,
+                            bundle,
+                            train_indices,
+                            validation_indices,
+                            variant,
+                            config,
+                            eta_max,
+                            run_dir,
+                            device,
+                            persist=True,
+                        )
+                    else:
+                        history, validation = completed
 
-                    # 最終epochのvalidation結果を取得
-                    final = validation.loc[
-                        validation["epoch"] == validation["epoch"].max()
-                    ]
+                    final = validation.loc[validation["epoch"] == validation["epoch"].max()]
 
                     # 結果保存用
                     annotated_final = _annotations(
@@ -169,7 +199,7 @@ def run_stage(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], stage_
                         variant
                     )
 
-                    annotated_history = _annotations(
+                    annotated_train_history = _annotations(
                         history,
                         outer_fold,
                         inner_fold,
@@ -178,9 +208,19 @@ def run_stage(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], stage_
                         candidate,
                         variant
                     )
+                    annotated_validation_history = _annotations(
+                        validation,
+                        outer_fold,
+                        inner_fold,
+                        int(seed),
+                        candidate_id,
+                        candidate,
+                        variant,
+                    )
 
                     raw_rows.append(annotated_final)
-                    history_rows.append(annotated_history)
+                    train_history_rows.append(annotated_train_history)
+                    validation_history_rows.append(annotated_validation_history)
 
                     # 途中経過保存
                     progress_file = stage_dir / "progress.csv"
@@ -220,13 +260,16 @@ def run_stage(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], stage_
                             + "\n"
                         )
     raw = pd.concat(raw_rows, ignore_index=True) if raw_rows else pd.DataFrame()
-    history = pd.concat(history_rows, ignore_index=True) if history_rows else pd.DataFrame()
-    raw.to_csv(stage_dir / "inner_validation_all_runs.csv", index=False); history.to_csv(stage_dir / "learning_curves_all_runs.csv", index=False)
+    train_history = pd.concat(train_history_rows, ignore_index=True) if train_history_rows else pd.DataFrame()
+    validation_history = pd.concat(validation_history_rows, ignore_index=True) if validation_history_rows else pd.DataFrame()
+    raw.to_csv(stage_dir / "inner_validation_all_runs.csv", index=False)
+    train_history.to_csv(stage_dir / "learning_curves_all_runs.csv", index=False)
+    validation_history.to_csv(stage_dir / "validation_learning_curves_all_runs.csv", index=False)
     summary = summarize_seed_results(raw, ["outer_fold", "candidate_id", "candidate_json", "variant"]) if not raw.empty else pd.DataFrame()
     summary.to_csv(stage_dir / "inner_validation_seed_summary.csv", index=False)
     _stage_figures(summary, stage_dir, stage_name)
-    _learning_curve_figures(history, stage_dir, stage_name)
-    save_json(stage_dir / "stage_manifest.json", {"stage": stage_name, "variant": tuning["stages"][stage_name]["variant"], "n_candidates": len(candidates), "epochs": base["cv_training"]["epochs"], "outer_splits": outer.n_splits, "inner_splits": next(iter(inner.values())).n_splits})
+    _learning_curve_figures(train_history, validation_history, stage_dir, stage_name)
+    save_json(stage_dir / "stage_manifest.json", {"stage": stage_name, "variant": tuning["stages"][stage_name]["variant"], "n_candidates": len(candidates), "epochs": base["cv_training"]["epochs"], "outer_splits": outer.n_splits, "inner_splits": next(iter(inner.values())).n_splits, "model_seeds": list(base["cv_training"]["model_seeds"])})
     return raw, summary
 
 
@@ -238,7 +281,28 @@ def _final_config_for_outer(base: dict[str, Any], tuning: dict[str, Any], decisi
     return config, eta_max
 
 
-def run_outer_evaluation(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], fold_dir: str | Path, output_root: str | Path, decisions: dict[str, Any]) -> pd.DataFrame:
+def _prior_outer_result(path: Path, outer_fold: int, seed: int, variant: str) -> dict[str, Any] | None:
+    """Read one prior final outer-test result so later seed blocks do not overwrite it."""
+    if not path.exists():
+        return None
+    previous = pd.read_csv(path)
+    matched = previous.loc[
+        (previous["outer_fold"] == outer_fold)
+        & (previous["seed"] == seed)
+        & (previous["variant"] == variant)
+    ]
+    return matched.iloc[0].to_dict() if len(matched) == 1 else None
+
+
+def run_outer_evaluation(
+    bundle: dict,
+    base: dict[str, Any],
+    tuning: dict[str, Any],
+    fold_dir: str | Path,
+    output_root: str | Path,
+    decisions: dict[str, Any],
+    resume: bool = True,
+) -> pd.DataFrame:
     """Train only on each outer train partition, then use its outer test partition once."""
     outer, _ = load_fold_plan(fold_dir); directory = ensure_dir(Path(output_root) / "outer_evaluation"); device = resolve_device(base["cv_training"]["device"])
     rows = []
@@ -246,17 +310,31 @@ def run_outer_evaluation(bundle: dict, base: dict[str, Any], tuning: dict[str, A
         config, eta_max = _final_config_for_outer(base, tuning, decisions, outer_fold)
         train_indices, test_indices = outer.fold_indices(outer_fold)
         for seed in config["cv_training"]["model_seeds"]:
+            prior = _prior_outer_result(directory / "outer_test_all_runs.csv", outer_fold, int(seed), "phylter") if resume else None
+            if prior is not None:
+                rows.append(prior)
+                continue
             set_model_seed(int(seed)); model = build_variant("phylter", list(map(int, bundle["cardinals"])), config["model"]).to(device)
             run_dir = directory / f"outer{outer_fold}" / f"seed{seed}"
             train_cv_run(model, bundle, train_indices, test_indices, "phylter", config, eta_max, run_dir, device, persist=True, evaluate_during_training=False)
             test = evaluate_partition(model, bundle, test_indices, "phylter", config["evaluation"], config["diagnostics"], device)
-            rows.append({"outer_fold": outer_fold, "seed": int(seed), "variant": "phylter", "eta_max": eta_max, **test})
+            row = {"outer_fold": outer_fold, "seed": int(seed), "variant": "phylter", "eta_max": eta_max, **test}
+            pd.DataFrame([row]).to_csv(run_dir / "outer_test_metrics.csv", index=False)
+            rows.append(row)
     frame = pd.DataFrame(rows); frame.to_csv(directory / "outer_test_all_runs.csv", index=False)
     summarize_seed_results(frame, ["outer_fold", "variant", "eta_max"]).to_csv(directory / "outer_test_seed_summary.csv", index=False)
     return frame
 
 
-def run_ablation(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], fold_dir: str | Path, output_root: str | Path, decisions: dict[str, Any]) -> pd.DataFrame:
+def run_ablation(
+    bundle: dict,
+    base: dict[str, Any],
+    tuning: dict[str, Any],
+    fold_dir: str | Path,
+    output_root: str | Path,
+    decisions: dict[str, Any],
+    resume: bool = True,
+) -> pd.DataFrame:
     """Compare the three specified variants using identical outer folds and model seeds."""
     outer, _ = load_fold_plan(fold_dir); directory = ensure_dir(Path(output_root) / "ablation"); device = resolve_device(base["cv_training"]["device"])
     rows = []
@@ -265,11 +343,17 @@ def run_ablation(bundle: dict, base: dict[str, Any], tuning: dict[str, Any], fol
         variants = [("standard_vae", 0.0), ("split_vae", 0.0), ("phylter", eta_max)]
         for variant, eta in variants:
             for seed in config["cv_training"].get("ablation_model_seeds", config["cv_training"]["model_seeds"]):
+                prior = _prior_outer_result(directory / "outer_test_all_runs.csv", outer_fold, int(seed), variant) if resume else None
+                if prior is not None:
+                    rows.append(prior)
+                    continue
                 set_model_seed(int(seed)); model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
                 run_dir = directory / variant / f"outer{outer_fold}" / f"seed{seed}"
                 train_cv_run(model, bundle, train_indices, test_indices, variant, config, eta, run_dir, device, persist=True, evaluate_during_training=False)
                 test = evaluate_partition(model, bundle, test_indices, variant, config["evaluation"], config["diagnostics"], device)
-                rows.append({"outer_fold": outer_fold, "seed": int(seed), "variant": variant, "eta_max": eta, **test})
+                row = {"outer_fold": outer_fold, "seed": int(seed), "variant": variant, "eta_max": eta, **test}
+                pd.DataFrame([row]).to_csv(run_dir / "outer_test_metrics.csv", index=False)
+                rows.append(row)
     frame = pd.DataFrame(rows); frame.to_csv(directory / "outer_test_all_runs.csv", index=False)
     summarize_seed_results(frame, ["outer_fold", "variant", "eta_max"]).to_csv(directory / "outer_test_seed_summary.csv", index=False)
     return frame
