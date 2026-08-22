@@ -14,12 +14,15 @@ cv:
 
 cv_training:
   epochs: 100
-  eval_every: 10
+  # Record the held-out inner-fold objective at every epoch for the supplement curve.
+  eval_every: 1
   lr: 0.0005
   weight_decay: 0.0001
   grad_clip: 1.0
-  model_seeds: [0, 1, 2, 3]
-  ablation_model_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  # Phase 1: run five seeds.  For phase 2, extend this to [0, ..., 9]
+  # and re-run with the same fixed folds; completed seeds are resumed, not repeated.
+  model_seeds: [0, 1, 2, 3, 4]
+  ablation_model_seeds: [0, 1, 2, 3, 4]
   device: auto
 
 # KL is annealed exactly as in the baseline shape; only beta_kl_final is searchable.
