@@ -112,6 +112,62 @@ to extend to seeds 5–9. Resume logic reuses complete saved runs and preserves
 the fixed fold plan, so the second invocation adds runs rather than repeating
 the first five seeds.
 
+If the sole purpose is a supplementary figure showing that the selected final
+configuration has similar training and inner-validation trajectories, do not
+run the manual tuning stages or `outer-evaluate`. After `decisions.yaml`
+contains the already selected settings for all outer folds, run:
+
+```bash
+# Phase 1: 5 outer folds × 4 inner folds × 5 seeds = 100 curve runs.
+python scripts/cv.py inner-learning-curves
+
+# Optional phase 2: add seeds 5–9, resuming the prior 100 runs.
+python scripts/cv.py --config configs/cv_seeds_0_9.yaml inner-learning-curves
+```
+
+This writes all individual histories to `outputs/cv/inner_learning_curves/`,
+plus mean-with-SD plots and plots with a train/validation pair for each seed.
+It never evaluates outer-test taxa.
+
+To save final outer-test results for the same seed batches, run `outer-evaluate`
+after the learning-curve run. With the phase-2 config this preserves the first
+five results and adds seeds 5–9, yielding 5 outer folds × 10 seeds = 50 rows in
+`outputs/cv/outer_evaluation/outer_test_all_runs.csv`.
+
+```bash
+python scripts/cv.py --config configs/cv_seeds_0_9.yaml outer-evaluate
+```
+
+### Two parallel Colab workers
+
+Do not use `cv_seeds_0_9.yaml` when two Colab accounts run concurrently. It is
+for a sequential resume and concurrent writes would race on shared CSV files.
+Instead, give each worker an independent output root:
+
+```bash
+# Worker A: seeds 0–4
+python scripts/cv.py --config configs/cv_seed_batch_0_4.yaml inner-learning-curves
+python scripts/cv.py --config configs/cv_seed_batch_0_4.yaml outer-evaluate
+
+# Worker B: seeds 5–9
+python scripts/cv.py --config configs/cv_seed_batch_5_9.yaml inner-learning-curves
+python scripts/cv.py --config configs/cv_seed_batch_5_9.yaml outer-evaluate
+```
+
+Both workers must start with identical copies of `decisions.yaml` and
+`outputs/cv/folds/fold_assignments.json`; do not regenerate folds separately.
+After both workers finish, put both batch directories in one environment and
+merge them without rerunning any model:
+
+```bash
+python scripts/merge_seed_batches.py \
+  --batch outputs/cv_seed_batch_0_4 \
+  --batch outputs/cv_seed_batch_5_9 \
+  --output outputs/cv_combined
+```
+
+The merged outer-test table has 50 rows, one for every outer-fold/seed pair.
+
 Stage 1 and Stage 2 are Standard VAE controls: Stage 1 fixes `latent_dim=8`, `beta_max=0.01`, and `eta=0`; Stage 2 selects total latent capacity before a split allocation exists. Stage 3 introduces the phylo/residual split, Stage 4 searches only `beta_max` using the fixed KL annealing shape, and Stage 5 searches a constant `eta_max` applied for all 100 epochs. Edit Stage 3's allocation list after Stage 2 where necessary; invalid allocations are skipped rather than silently changed.
 
 ## Project layout
