@@ -67,22 +67,50 @@ CV and tuning are isolated from the L20 baseline in `configs/cv.yaml`, `configs/
 # Run once: assign whole Families to balanced fixed outer/inner folds.
 python scripts/cv.py make-folds
 
-# Stage 1 needs no prior manual decision.
-python scripts/cv.py run-stage --stage stage1_architecture_optimizer
+# Stage 1a needs no prior manual decision.
+python scripts/cv.py run-stage --stage stage1a_architecture
 ```
 
-After reviewing `outputs/cv/stage1_architecture_optimizer/`, record the selected candidate's dotted settings in `configs/decisions.yaml` for every outer fold. Then run each subsequent stage in order:
+After reviewing `outputs/cv/stage1a_architecture/`, record the selected candidate's dotted settings in `configs/decisions.yaml` for every outer fold. Then run each subsequent stage in order:
 
 ```bash
+python scripts/cv.py run-stage --stage stage1b_optimizer
 python scripts/cv.py run-stage --stage stage2_total_latent_dimension
 python scripts/cv.py run-stage --stage stage3_latent_partition
 python scripts/cv.py run-stage --stage stage4_beta_max
+python scripts/cv.py run-stage --stage stage4b_independent_kl
 python scripts/cv.py run-stage --stage stage5_eta_max
 python scripts/cv.py outer-evaluate
 python scripts/ablation.py
 ```
 
 No validation score is used to choose a winner automatically. Each stage writes raw per-seed validation data, seed mean/standard deviation tables, learning curves, and comparison figures. `decisions.yaml` is the researcher-controlled audit trail and must be populated per outer fold using inner-CV results only. Outer-test taxa are evaluated only after the outer-train model is complete. Families never cross folds; the greedy fold assignment balances taxon counts and the observed `Clade` composition, and its exact assignments and balance tables are saved under `outputs/cv/folds/`.
+
+### Validation histories and seed batches
+
+The per-epoch train/validation curves belong to an **inner-CV stage**, not to
+`outer-evaluate`. Run a stage with `scripts/cv.py run-stage --stage <name>`;
+each inner run then writes:
+
+```text
+outputs/cv/<stage>/runs/<candidate>/outer<fold>/inner<fold>/seed<seed>/
+  train_history.csv
+  validation_history.csv
+```
+
+`validation_history.csv` contains the held-out inner-fold objective (loss,
+reconstruction, KL terms, and distance loss) at each configured evaluation
+epoch. By contrast, an outer-evaluation run deliberately has no validation
+history: its held-out partition is the outer test set and is evaluated once,
+only after training. Old one-byte `validation_history.csv` files in an
+`outer_evaluation/` directory are therefore stale artifacts, not usable
+validation data.
+
+`configs/cv.yaml` is the phase-1 configuration and runs seeds 0–4. After it
+has completed, rerun the same command with `--config configs/cv_seeds_0_9.yaml`
+to extend to seeds 5–9. Resume logic reuses complete saved runs and preserves
+the fixed fold plan, so the second invocation adds runs rather than repeating
+the first five seeds.
 
 Stage 1 and Stage 2 are Standard VAE controls: Stage 1 fixes `latent_dim=8`, `beta_max=0.01`, and `eta=0`; Stage 2 selects total latent capacity before a split allocation exists. Stage 3 introduces the phylo/residual split, Stage 4 searches only `beta_max` using the fixed KL annealing shape, and Stage 5 searches a constant `eta_max` applied for all 100 epochs. Edit Stage 3's allocation list after Stage 2 where necessary; invalid allocations are skipped rather than silently changed.
 
