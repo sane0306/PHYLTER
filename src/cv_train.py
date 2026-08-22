@@ -28,6 +28,83 @@ def _labels(bundle: dict, indices: np.ndarray, name: str) -> list[str]:
     return [values[int(index)] for index in indices]
 
 
+def _objective_terms(
+    out: dict,
+    mask: torch.Tensor,
+    tree: torch.Tensor,
+    variant: str,
+    loss_cfg: dict,
+    eta_max: float,
+    epoch: int,
+    epochs: int,
+) -> tuple[torch.Tensor, dict[str, torch.Tensor | float]]:
+    """Calculate the CV objective for either a training or held-out partition."""
+    recon = categorical_reconstruction_loss(out["logits_list"], mask, out["targets"])
+    shared_beta = ramp_schedule(
+        epoch,
+        epochs,
+        0.0,
+        loss_cfg["beta_kl_final"],
+        loss_cfg["beta_warmup_frac"],
+        loss_cfg["beta_anneal_end_frac"],
+    )
+    if variant == "standard_vae":
+        kl_phylo = kl_standard_normal(out["mu"], out["logvar"])
+        kl_resid = torch.tensor(0.0, device=mask.device)
+        distance = torch.tensor(0.0, device=mask.device)
+        beta_phylo, beta_resid = shared_beta, 0.0
+    else:
+        kl_phylo = kl_standard_normal(out["mu_phylo"], out["lv_phylo"])
+        kl_resid = kl_standard_normal(out["mu_resid"], out["lv_resid"])
+        beta_phylo_final = loss_cfg.get("beta_phylo_final", loss_cfg["beta_kl_final"])
+        beta_resid_final = loss_cfg.get("beta_resid_final", beta_phylo_final * loss_cfg.get("beta_resid_scale", 1.0))
+        beta_phylo = ramp_schedule(epoch, epochs, 0.0, beta_phylo_final, loss_cfg["beta_warmup_frac"], loss_cfg["beta_anneal_end_frac"])
+        beta_resid = ramp_schedule(epoch, epochs, 0.0, beta_resid_final, loss_cfg["beta_warmup_frac"], loss_cfg["beta_anneal_end_frac"])
+        distance = (
+            pairwise_dist_loss(out["mu_phylo"] if loss_cfg["dist_on_mu"] else out["z_phylo"], tree)
+            if eta_max > 0
+            else torch.tensor(0.0, device=mask.device)
+        )
+    loss = recon + beta_phylo * kl_phylo + beta_resid * kl_resid + float(eta_max) * distance
+    return loss, {
+        "loss": loss,
+        "recon": recon,
+        "kl_phylo": kl_phylo,
+        "kl_resid": kl_resid,
+        "dist_loss": distance,
+        "beta": beta_phylo,
+        "beta_phylo": beta_phylo,
+        "beta_resid": beta_resid,
+        "eta": float(eta_max),
+    }
+
+
+def _objective_row(terms: dict[str, torch.Tensor | float]) -> dict[str, float]:
+    """Make scalar objective terms safe to write as a CSV row."""
+    return {name: float(value.item()) if isinstance(value, torch.Tensor) else float(value) for name, value in terms.items()}
+
+
+def evaluate_cv_objective(
+    model,
+    bundle: dict,
+    indices: np.ndarray,
+    variant: str,
+    loss_cfg: dict,
+    eta_max: float,
+    epoch: int,
+    epochs: int,
+    device: torch.device,
+) -> dict[str, float]:
+    """Evaluate the same objective on an inner-validation partition without updates."""
+    mask, targets, tree = subset_bundle_tensors(bundle, indices, device)
+    model.eval()
+    with torch.no_grad():
+        out = model(targets, sample=False)
+        out["targets"] = targets
+        _, terms = _objective_terms(out, mask, tree, variant, loss_cfg, eta_max, epoch, epochs)
+    return _objective_row(terms)
+
+
 def evaluate_partition(model, bundle: dict, indices: np.ndarray, variant: str, evaluation: dict, diagnostics: dict, device: torch.device) -> dict[str, float]:
     """Use held-out morphology only after all parameter updates have finished."""
     mask, targets, tree = subset_bundle_tensors(bundle, indices, device)
@@ -76,81 +153,27 @@ def train_cv_run(
     history, evaluation_rows = [], []
     for epoch in range(1, int(train_cfg["epochs"]) + 1):
         model.train(); optimizer.zero_grad(set_to_none=True); out = model(targets, sample=True)
-        recon = categorical_reconstruction_loss(out["logits_list"], mask, targets)
-        shared_beta = ramp_schedule(
-            epoch,
-            train_cfg["epochs"],
-            0.0,
-            loss_cfg["beta_kl_final"],
-            loss_cfg["beta_warmup_frac"],
-            loss_cfg["beta_anneal_end_frac"],
-        )
-
-        if variant == "standard_vae":
-            kl_phylo = kl_standard_normal(out["mu"], out["logvar"])
-            kl_resid = torch.tensor(0.0, device=device)
-            distance = torch.tensor(0.0, device=device)
-
-            beta_phylo = shared_beta
-            beta_resid = 0.0
-            loss = recon + beta_phylo * kl_phylo
-
-        else:
-            kl_phylo = kl_standard_normal(out["mu_phylo"], out["lv_phylo"])
-            kl_resid = kl_standard_normal(out["mu_resid"], out["lv_resid"])
-
-            beta_phylo_final = loss_cfg.get(
-                "beta_phylo_final",
-                loss_cfg["beta_kl_final"],
-            )
-            beta_resid_final = loss_cfg.get(
-                "beta_resid_final",
-                beta_phylo_final * loss_cfg.get("beta_resid_scale", 1.0),
-            )
-
-            beta_phylo = ramp_schedule(
-                epoch,
-                train_cfg["epochs"],
-                0.0,
-                beta_phylo_final,
-                loss_cfg["beta_warmup_frac"],
-                loss_cfg["beta_anneal_end_frac"],
-            )
-            beta_resid = ramp_schedule(
-                epoch,
-                train_cfg["epochs"],
-                0.0,
-                beta_resid_final,
-                loss_cfg["beta_warmup_frac"],
-                loss_cfg["beta_anneal_end_frac"],
-            )
-
-            distance = (
-                pairwise_dist_loss(
-                    out["mu_phylo"] if loss_cfg["dist_on_mu"] else out["z_phylo"],
-                    tree,
-                )
-                if eta_max > 0
-                else torch.tensor(0.0, device=device)
-            )
-
-            loss = (
-                recon
-                + beta_phylo * kl_phylo
-                + beta_resid * kl_resid
-                + float(eta_max) * distance
-            )
+        out["targets"] = targets
+        loss, objective = _objective_terms(out, mask, tree, variant, loss_cfg, eta_max, epoch, int(train_cfg["epochs"]))
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Non-finite CV loss at epoch {epoch}: {loss.item()}")
         loss.backward(); grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), train_cfg["grad_clip"]); optimizer.step()
-        history.append({"epoch": epoch, "loss": float(loss.item()), "recon": float(recon.item()), "kl_phylo": float(kl_phylo.item()), "kl_resid": float(kl_resid.item()),
-                        "dist_loss": float(distance.item()),"beta": beta_phylo, "beta_phylo": beta_phylo, "beta_resid": beta_resid, "eta": float(eta_max), "grad_norm": float(grad_norm), "lr": float(optimizer.param_groups[0]["lr"])})
+        history.append({"epoch": epoch, **_objective_row(objective), "grad_norm": float(grad_norm), "lr": float(optimizer.param_groups[0]["lr"])})
         if evaluate_during_training and (epoch == 1 or epoch % int(train_cfg["eval_every"]) == 0 or epoch == int(train_cfg["epochs"])):
+            validation_objective = evaluate_cv_objective(
+                model, bundle, validation_indices, variant, loss_cfg, eta_max, epoch, int(train_cfg["epochs"]), device
+            )
             validation = evaluate_partition(model, bundle, validation_indices, variant, evaluation, diagnostic_cfg, device)
-            evaluation_rows.append({"epoch": epoch, **validation})
+            evaluation_rows.append({"epoch": epoch, **validation_objective, **validation})
     history_df, evaluation_df = pd.DataFrame(history), pd.DataFrame(evaluation_rows)
     if persist:
         torch.save(model.state_dict(), out_dir / "final_model.pt")
         history_df.to_csv(out_dir / "train_history.csv", index=False)
-        evaluation_df.to_csv(out_dir / "validation_history.csv", index=False)
+        validation_path = out_dir / "validation_history.csv"
+        if evaluation_df.empty:
+            # An outer-test refit intentionally has no per-epoch validation set.
+            # Do not leave behind a misleading one-byte, empty CSV.
+            validation_path.unlink(missing_ok=True)
+        else:
+            evaluation_df.to_csv(validation_path, index=False)
     return history_df, evaluation_df
