@@ -12,7 +12,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.config import load_config, project_path
 from src.cv import build_outer_and_inner_folds, load_fold_plan, save_fold_plan
 from src.preprocess import load_processed_bundle
-from src.search import run_outer_evaluation, run_stage
+from src.search import run_inner_learning_curves, run_outer_evaluation, run_stage
 
 
 def _inputs(config: dict):
@@ -31,6 +31,8 @@ def main() -> None:
     stage = commands.add_parser("run-stage")
     stage.add_argument("--stage", required=True)
     stage.add_argument("--no-resume", action="store_true", help="Re-run completed inner-CV seed/fold runs.")
+    curves = commands.add_parser("inner-learning-curves", help="Run all inner folds and configured seeds for descriptive train/validation curves.")
+    curves.add_argument("--no-resume", action="store_true", help="Re-run completed inner-CV seed/fold runs.")
     outer_evaluate = commands.add_parser("outer-evaluate")
     outer_evaluate.add_argument("--no-resume", action="store_true", help="Re-run outer-fold seed runs already listed in the result CSV.")
     args = parser.parse_args()
@@ -49,6 +51,14 @@ def main() -> None:
             raise KeyError(f"Unknown stage {args.stage}. Available: {list(tuning['stages'])}")
         _, summary = run_stage(bundle, config, tuning, args.stage, fold_dir, output_root, decisions, resume=not args.no_resume)
         print(f"Saved {args.stage} summary with {len(summary)} rows to {output_root / args.stage}")
+    elif args.command == "inner-learning-curves":
+        train_history, validation_history = run_inner_learning_curves(
+            bundle, config, tuning, fold_dir, output_root, decisions, resume=not args.no_resume
+        )
+        print(
+            f"Saved {len(train_history)} train and {len(validation_history)} validation rows "
+            f"to {output_root / 'inner_learning_curves'}"
+        )
     else:
         frame = run_outer_evaluation(bundle, config, tuning, fold_dir, output_root, decisions, resume=not args.no_resume)
         print(f"Saved outer-test results with {len(frame)} runs to {output_root / 'outer_evaluation'}")
