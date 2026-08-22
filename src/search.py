@@ -125,6 +125,29 @@ def _learning_curve_figures(train_history: pd.DataFrame, validation_history: pd.
     return paths
 
 
+def _seed_learning_curve_figures(train_history: pd.DataFrame, validation_history: pd.DataFrame, output_dir: Path) -> list[Path]:
+    """Save one train/validation pair per seed, averaged across fixed CV folds."""
+    paths: list[Path] = []
+    if train_history.empty or validation_history.empty:
+        return paths
+    for metric in ["loss", "recon", "kl_phylo", "kl_resid", "dist_loss"]:
+        if metric not in train_history or metric not in validation_history:
+            continue
+        train_summary = train_history.groupby(["seed", "epoch"], as_index=False)[metric].mean()
+        validation_summary = validation_history.groupby(["seed", "epoch"], as_index=False)[metric].mean()
+        plt.figure(figsize=(9, 5))
+        for seed in sorted(train_summary["seed"].unique()):
+            train_group = train_summary.loc[train_summary["seed"] == seed]
+            validation_group = validation_summary.loc[validation_summary["seed"] == seed]
+            line, = plt.plot(train_group["epoch"], train_group[metric], label=f"seed {seed} train", linewidth=1.2)
+            plt.plot(validation_group["epoch"], validation_group[metric], label=f"seed {seed} validation", linewidth=1.2, linestyle="--", color=line.get_color())
+        plt.xlabel("epoch"); plt.ylabel(metric); plt.title(f"inner-CV training and validation {metric}, by seed")
+        plt.legend(fontsize=7, ncol=2); plt.tight_layout()
+        path = output_dir / f"inner_train_validation_by_seed_{metric}.png"
+        plt.savefig(path, dpi=220, bbox_inches="tight"); plt.close(); paths.append(path)
+    return paths
+
+
 def _load_completed_inner_run(run_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame] | None:
     """Return a complete persisted inner-CV run, never accepting the old empty validation CSVs."""
     train_path, validation_path = run_dir / "train_history.csv", run_dir / "validation_history.csv"
@@ -271,6 +294,75 @@ def run_stage(
     _learning_curve_figures(train_history, validation_history, stage_dir, stage_name)
     save_json(stage_dir / "stage_manifest.json", {"stage": stage_name, "variant": tuning["stages"][stage_name]["variant"], "n_candidates": len(candidates), "epochs": base["cv_training"]["epochs"], "outer_splits": outer.n_splits, "inner_splits": next(iter(inner.values())).n_splits, "model_seeds": list(base["cv_training"]["model_seeds"])})
     return raw, summary
+
+
+def run_inner_learning_curves(
+    bundle: dict,
+    base: dict[str, Any],
+    tuning: dict[str, Any],
+    fold_dir: str | Path,
+    output_root: str | Path,
+    decisions: dict[str, Any],
+    resume: bool = True,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Collect descriptive inner-CV curves for the already selected PHYLTER setup.
+
+    This command deliberately does not tune or rank candidates and never touches
+    outer-test taxa.  It is solely the reproducible source of the supplement's
+    train/validation learning curves.
+    """
+    outer, inner = load_fold_plan(fold_dir)
+    directory = ensure_dir(Path(output_root) / "inner_learning_curves")
+    device = resolve_device(base["cv_training"]["device"])
+    train_rows, validation_rows, final_rows = [], [], []
+    candidate_id, candidate, variant = "final_phylter", {}, "phylter"
+
+    for outer_fold in range(outer.n_splits):
+        config, eta_max = _final_config_for_outer(base, tuning, decisions, outer_fold)
+        assignment = inner[outer_fold]
+        for inner_fold in range(assignment.n_splits):
+            fold_values = np.asarray(assignment.fold_by_taxon)
+            validation_indices = np.flatnonzero(fold_values == inner_fold)
+            train_indices = np.flatnonzero((fold_values >= 0) & (fold_values != inner_fold))
+            for seed in config["cv_training"]["model_seeds"]:
+                run_dir = directory / f"outer{outer_fold}" / f"inner{inner_fold}" / f"seed{seed}"
+                completed = _load_completed_inner_run(run_dir) if resume else None
+                if completed is None:
+                    set_model_seed(int(seed))
+                    model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
+                    history, validation = train_cv_run(
+                        model, bundle, train_indices, validation_indices, variant, config, eta_max, run_dir, device, persist=True
+                    )
+                else:
+                    history, validation = completed
+
+                train_rows.append(_annotations(history, outer_fold, inner_fold, int(seed), candidate_id, candidate, variant))
+                validation_rows.append(_annotations(validation, outer_fold, inner_fold, int(seed), candidate_id, candidate, variant))
+                final = validation.loc[validation["epoch"] == validation["epoch"].max()]
+                final_rows.append(_annotations(final, outer_fold, inner_fold, int(seed), candidate_id, candidate, variant))
+
+    train_history = pd.concat(train_rows, ignore_index=True) if train_rows else pd.DataFrame()
+    validation_history = pd.concat(validation_rows, ignore_index=True) if validation_rows else pd.DataFrame()
+    final_validation = pd.concat(final_rows, ignore_index=True) if final_rows else pd.DataFrame()
+    if train_history.empty or validation_history.empty:
+        raise RuntimeError("No inner-CV learning curves were produced.")
+    train_history.to_csv(directory / "learning_curves_all_runs.csv", index=False)
+    validation_history.to_csv(directory / "validation_learning_curves_all_runs.csv", index=False)
+    final_validation.to_csv(directory / "inner_validation_final_epoch_all_runs.csv", index=False)
+    _learning_curve_figures(train_history, validation_history, directory, "final_phylter")
+    _seed_learning_curve_figures(train_history, validation_history, directory)
+    save_json(
+        directory / "manifest.json",
+        {
+            "purpose": "descriptive inner-CV train/validation learning curves for the selected PHYLTER configuration",
+            "outer_splits": outer.n_splits,
+            "inner_splits": next(iter(inner.values())).n_splits,
+            "model_seeds": list(base["cv_training"]["model_seeds"]),
+            "epochs": base["cv_training"]["epochs"],
+            "n_inner_runs": outer.n_splits * next(iter(inner.values())).n_splits * len(base["cv_training"]["model_seeds"]),
+        },
+    )
+    return train_history, validation_history
 
 
 def _final_config_for_outer(base: dict[str, Any], tuning: dict[str, Any], decisions: dict[str, Any], outer_fold: int) -> tuple[dict[str, Any], float]:
