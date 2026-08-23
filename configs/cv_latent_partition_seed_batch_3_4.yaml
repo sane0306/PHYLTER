@@ -1,0 +1,9 @@
+# Latent-partition confirmation, parallel worker B.
+# Do not share this output directory with another worker.
+base_config: configs/cv.yaml
+
+paths:
+  cv_output_root: outputs/cv_latent_partition_seed_batch_3_4
+
+cv_training:
+  model_seeds: [3, 4]
