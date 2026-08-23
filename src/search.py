@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import hashlib
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -292,7 +293,9 @@ def run_stage(
     summary.to_csv(stage_dir / "inner_validation_seed_summary.csv", index=False)
     _stage_figures(summary, stage_dir, stage_name)
     _learning_curve_figures(train_history, validation_history, stage_dir, stage_name)
-    save_json(stage_dir / "stage_manifest.json", {"stage": stage_name, "variant": tuning["stages"][stage_name]["variant"], "n_candidates": len(candidates), "epochs": base["cv_training"]["epochs"], "outer_splits": outer.n_splits, "inner_splits": next(iter(inner.values())).n_splits, "model_seeds": list(base["cv_training"]["model_seeds"])})
+    fold_plan_path = Path(fold_dir) / "fold_assignments.json"
+    fold_plan_sha256 = hashlib.sha256(fold_plan_path.read_bytes()).hexdigest()
+    save_json(stage_dir / "stage_manifest.json", {"stage": stage_name, "variant": tuning["stages"][stage_name]["variant"], "n_candidates": len(candidates), "epochs": base["cv_training"]["epochs"], "outer_splits": outer.n_splits, "inner_splits": next(iter(inner.values())).n_splits, "model_seeds": list(base["cv_training"]["model_seeds"]), "fold_plan_sha256": fold_plan_sha256})
     return raw, summary
 
 
