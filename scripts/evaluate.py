@@ -32,7 +32,7 @@ def main() -> None:
     checkpoint = root / config["experiment_name"] / f"seed{args.seed}" / "final_model.pt"
     model = PHYLTER(cardinals=list(map(int, bundle["cardinals"])), **config["model"]).to(device)
     model.load_state_dict(torch.load(checkpoint, map_location=device))
-    metrics = evaluate_model(model, [tensor.float().to(device) for tensor in bundle["Y_soft_list"]], bundle["ymask"].bool().to(device), bundle["T_leaf"].float().to(device), config, bundle.get("clade_labels", []), bundle.get("family_labels", []))
+    metrics = evaluate_model(model, [tensor.float().to(device) for tensor in bundle["Y_soft_list"]], bundle["ymask"].bool().to(device), bundle["T_leaf"].float().to(device), config, bundle.get("clade_labels", []), bundle.get("family_labels", []), bundle.get("phylo_taxon_indices"))
     print(json.dumps(metrics, indent=2, allow_nan=True))
 
 
