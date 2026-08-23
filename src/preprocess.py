@@ -115,12 +115,35 @@ def preprocess_to_bundle(
         trait_regex=config["trait_regex"], extant_only=config.get("extant_only", True),
     )
     matching = check_species_tree_matching(morphology, tree)
-    if matching["morphology_only"] or matching["tree_only"]:
-        raise ValueError("Morphology/tree taxon matching is incomplete. Resolve unmatched taxa before training.")
-    leaves, metadata_leaves, leaf_names = align_species_to_tree(morphology, metadata, tree)
+    # A molecular tree must never contain a taxon lacking morphology.  In the
+    # all-taxa final refit, however, fossil taxa can legitimately have
+    # morphology without a molecular-tree tip.  They are retained for the VAE
+    # reconstruction/KL terms and excluded from tree-based quantities below.
+    if matching["tree_only"]:
+        raise ValueError("Tree tips missing from morphology. Resolve unmatched taxa before training.")
+    include_morphology_only = bool(config.get("allow_morphology_only_taxa", False))
+    if matching["morphology_only"] and not include_morphology_only:
+        raise ValueError(
+            "Morphology contains taxa without molecular-tree tips. "
+            "Set allow_morphology_only_taxa: true only for an all-taxa refit "
+            "where those taxa must be excluded from phylogenetic-distance terms."
+        )
+
+    leaves, metadata_leaves, tree_leaf_names = align_species_to_tree(morphology, metadata, tree)
+    if include_morphology_only:
+        tree_taxa = {norm_name(name) for name in tree_leaf_names}
+        morphology_only = [taxon for taxon in morphology.index if taxon not in tree_taxa]
+        if morphology_only:
+            leaves = pd.concat([leaves, morphology.loc[morphology_only]], axis=0)
+            metadata_leaves = pd.concat([metadata_leaves, metadata.loc[morphology_only]], axis=0)
+        # Retain raw molecular-tree tip names for extant taxa and normalized
+        # morphology names for taxa lacking a tree tip (normally fossils).
+        leaf_names = list(tree_leaf_names) + morphology_only
+    else:
+        leaf_names = list(tree_leaf_names)
     _, cardinals, fwd_maps, rev_maps = remap_columns_to_dense_int(leaves)
     hard, ymask, soft = tensors_for_training_from_S(leaves, fwd_maps, device=torch.device("cpu"))
-    full, leaf_idx, _, scale = patristic_distance(tree, leaf_names)
+    full, leaf_idx, _, scale = patristic_distance(tree, list(tree_leaf_names))
     tree_leaf = full[leaf_idx][:, leaf_idx].clone()
     def labels(column: str) -> pd.Series:
         return metadata_leaves[column].fillna("Unknown").astype(str).map(norm_name).reset_index(drop=True) if column in metadata_leaves else pd.Series(["unknown"] * len(metadata_leaves))
@@ -130,6 +153,9 @@ def preprocess_to_bundle(
     bundle = {
         "data_version": config["data_version"], "Y_hard": hard.cpu(), "ymask": ymask.cpu(),
         "Y_soft_list": [tensor.cpu() for tensor in soft], "T_leaf": tree_leaf.cpu(),
+        # Indices of taxa with molecular-tree distances.  For the original
+        # extant-only workflow this is simply every taxon.
+        "phylo_taxon_indices": torch.arange(len(tree_leaf_names), dtype=torch.long),
         "leaf_names": list(leaf_names), "trait_names": list(leaves.columns), "cardinals": list(map(int, cardinals)),
         "fwd_maps": fwd_maps, "rev_maps": rev_maps, "clade_labels": list(clade), "family_labels": list(family),
         "clade_ids": torch.tensor([clade_to_id[x] for x in clade], dtype=torch.long),
