@@ -1,0 +1,41 @@
+# Locked configuration for the post-CV, all-taxa PHYLTER refit.
+# Fossils contribute to reconstruction and KL terms; only molecular-tree taxa
+# contribute to the phylogenetic-distance constraint and tree-based metrics.
+base_config: configs/default.yaml
+
+experiment_name: phylter_final_all_taxa
+
+paths:
+  processed_bundle: data/processed/reeder2015_all_taxa_processed_v1.pkl
+  output_root: outputs/final_all_taxa
+
+preprocess:
+  data_version: reeder2015_all_taxa_processed_v1
+  extant_only: false
+  allow_morphology_only_taxa: true
+
+model:
+  latent_dim: 8
+  phylo_dim: 6
+  d_embed: 8
+  hidden_dim: 128
+
+training:
+  epochs: 400
+  eval_every: 1
+  lr: 0.001
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  model_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  device: auto
+
+loss:
+  beta_phylo_final: 0.001
+  beta_resid_final: 0.01
+  beta_warmup_frac: 0.10
+  beta_anneal_end_frac: 0.50
+  eta_dist_start: 1.0
+  eta_dist_end: 1.0
+  dist_warmup_frac: 0.0
+  dist_anneal_end_frac: 0.0
+  dist_on_mu: true
