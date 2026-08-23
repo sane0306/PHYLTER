@@ -16,7 +16,8 @@ stages:
       cv_training.epochs: 100
       cv_training.lr: 0.001
       cv_training.weight_decay: 0.0001
-      cv_training.model_seeds: [0, 1, 2, 3, 4]
+      # Seeds are supplied by the CV configuration. This keeps the candidate
+      # definition identical when non-overlapping seed batches run elsewhere.
 
       # Independently selected KL weights, shared by every allocation.
       loss.beta_phylo_final: 0.001
