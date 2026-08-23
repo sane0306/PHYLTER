@@ -128,13 +128,18 @@ def evaluate_partition(model, bundle: dict, indices: np.ndarray, variant: str, e
         }
         if variant == "standard_vae":
             result.update({"rho_phylo": np.nan, "rho_resid": np.nan, f"knn_tree_k{knn_k}_phylo": np.nan, f"knn_tree_k{knn_k}_resid": np.nan,
-                           "knn_clade_phylo": np.nan, "knn_clade_resid": np.nan, "knn_family_phylo": np.nan, "knn_family_resid": np.nan})
+                           "knn_clade_phylo": np.nan, "knn_clade_resid": np.nan, "knn_family_phylo": np.nan, "knn_family_resid": np.nan,
+                           "resid_active_units": np.nan, "resid_active_unit_fraction": np.nan,
+                           "resid_mean_mu_variance": np.nan, "resid_mean_kl_activity": np.nan,
+                           "resid_kl_active_units": np.nan, "resid_posterior_collapse": np.nan})
         else:
+            resid_diagnostics = latent_diagnostics(out["mu_resid"], out["lv_resid"], **diagnostics)
             result.update({
                 "rho_phylo": latent_distance_spearman(phylo, tree), "rho_resid": latent_distance_spearman(resid, tree),
                 f"knn_tree_k{knn_k}_phylo": tree_knn_preservation(phylo, tree, knn_k), f"knn_tree_k{knn_k}_resid": tree_knn_preservation(resid, tree, knn_k),
                 "knn_clade_phylo": label_knn_accuracy(phylo, _labels(bundle, indices, "clade_labels"), k_label), "knn_clade_resid": label_knn_accuracy(resid, _labels(bundle, indices, "clade_labels"), k_label),
                 "knn_family_phylo": label_knn_accuracy(phylo, _labels(bundle, indices, "family_labels"), k_label), "knn_family_resid": label_knn_accuracy(resid, _labels(bundle, indices, "family_labels"), k_label),
+                **{f"resid_{name}": value for name, value in resid_diagnostics.items()},
             })
     return result
 
