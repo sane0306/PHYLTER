@@ -39,7 +39,9 @@ def evaluate_model(model, soft_targets, ymask, tree_leaf, config: dict, clade_la
             phylo_taxon_indices = torch.as_tensor(phylo_taxon_indices, dtype=torch.long, device=full.device)
         full_tree = full.index_select(0, phylo_taxon_indices)
         phylo_tree = phylo.index_select(0, phylo_taxon_indices)
-        resid_tree = resid.index_select(0, phylo_taxon_indices)
+        # A Standard VAE has no residual subspace.  Keep its residual metrics
+        # explicitly undefined rather than attempting to index ``None``.
+        resid_tree = None if resid is None else resid.index_select(0, phylo_taxon_indices)
         knn_k = eval_cfg["knn_k"]
         label_k = min(5, max(1, ymask.shape[0] - 1))
         hsic, sigma2_phylo, sigma2_resid = hsic_gaussian_biased(phylo, resid)
