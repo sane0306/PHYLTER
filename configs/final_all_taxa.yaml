@@ -21,7 +21,7 @@ model:
   hidden_dim: 128
 
 training:
-  epochs: 400
+  epochs: 100
   eval_every: 1
   lr: 0.001
   weight_decay: 0.0001
