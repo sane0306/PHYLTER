@@ -1,0 +1,19 @@
+# Random-label tree permutation test for the final PHYLTER model.
+# Every run uses the locked final PHYLTER configuration.  Only the association
+# between extant taxa and molecular-tree tips is randomized in null runs.
+base_config: configs/final_all_taxa.yaml
+
+experiment_name: phylter_tree_permutation_test
+
+paths:
+  output_root: outputs/tree_permutation_test
+
+training:
+  # Keep this model seed fixed for the true-tree and every permuted-tree run.
+  # Thus the null distribution varies only in the taxon--tree assignment.
+  model_seeds: [0]
+
+permutation_test:
+  n_permutations: 100
+  permutation_seed: 20260824
+  model_seed: 0
