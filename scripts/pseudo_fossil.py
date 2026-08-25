@@ -46,10 +46,12 @@ def _fold_plan(bundle: dict, config: dict, rebuild: bool) -> tuple[object, Path]
     if plan.exists() and rebuild:
         raise FileExistsError(f"Refusing to overwrite an existing fold plan: {plan}. Delete it manually only after preserving it.")
     cv = config["cv"]
+    aliases = {str(key): str(value) for key, value in pseudo.get("fold_clade_aliases", {}).items()}
+    fold_clades = [aliases.get(str(label), str(label)) for label in bundle["clade_labels"]]
     outer, inner = build_outer_and_inner_folds(
-        bundle["family_labels"], bundle["clade_labels"], cv["outer_folds"], cv["inner_folds"], cv["split_seed"]
+        bundle["family_labels"], fold_clades, cv["outer_folds"], cv["inner_folds"], cv["split_seed"]
     )
-    save_fold_plan(fold_dir, outer, inner, bundle["leaf_names"], bundle["family_labels"], bundle["clade_labels"])
+    save_fold_plan(fold_dir, outer, inner, bundle["leaf_names"], bundle["family_labels"], fold_clades)
     return outer, fold_dir
 
 

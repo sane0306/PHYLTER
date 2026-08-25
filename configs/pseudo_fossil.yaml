@@ -29,6 +29,11 @@ pseudo_fossil:
   historical_metrics: outputs/cv/outer_evaluation/outer_test_all_runs.csv
   # Recreated folds live separately until their archived metrics have been verified.
   fold_assignment_dir: outputs/pseudo_fossil/folds_recreated
+  # Compatibility rule needed to reconstruct the historical outer evaluation.
+  # The original notebook's fold table counted Lacertoidea within Scincoidea.
+  # This affects fold balancing only; it does not change the biological labels.
+  fold_clade_aliases:
+    lacertoidea: scincoidea
   output_root: outputs/pseudo_fossil
   model_seeds: [0, 1, 2, 3]
   verification_tolerance: 0.00001
