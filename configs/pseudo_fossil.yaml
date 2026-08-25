@@ -37,6 +37,13 @@ pseudo_fossil:
   output_root: outputs/pseudo_fossil
   model_seeds: [0, 1, 2, 3]
   verification_tolerance: 0.00001
+  # These are descriptive clade-label diagnostics only.  The historical archive
+  # used the legacy Lacertoidea→Scincoidea label convention, whereas the current
+  # bundle preserves Lacertoidea.  They are not used by calibration or placement.
+  verification_ignored_metrics:
+    - knn_clade_full
+    - knn_clade_phylo
+    - knn_clade_resid
   missing_fractions: [0.0, 0.4, 0.6, 0.7]
   mask_replicates: 10
   mask_seed: 20260825

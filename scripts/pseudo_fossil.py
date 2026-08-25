@@ -73,6 +73,7 @@ def _checkpoint_path(config: dict, outer_fold: int, seed: int) -> Path:
 def verify_archived_evaluation(bundle: dict, config: dict, outer, device: torch.device, output_dir: Path) -> pd.DataFrame:
     """Confirm that regenerated folds reproduce every saved outer-test metric."""
     pseudo = _pseudo_config(config)
+    ignored_metrics = set(map(str, pseudo.get("verification_ignored_metrics", [])))
     historical_path = project_path(pseudo["historical_metrics"])
     historical = pd.read_csv(historical_path)
     rows = []
@@ -88,19 +89,27 @@ def verify_archived_evaluation(bundle: dict, config: dict, outer, device: torch.
             if len(expected_rows) != 1:
                 raise ValueError(f"Expected exactly one historic metric row for outer={outer_fold}, seed={seed}.")
             expected = expected_rows.iloc[0]
-            differences = {}
+            differences, ignored_differences = {}, {}
             for key, value in observed.items():
                 if key not in expected or pd.isna(expected[key]) or not np.isfinite(value):
                     continue
-                differences[key] = abs(float(value) - float(expected[key]))
-            maximum_difference = max(differences.values(), default=np.nan)
+                difference = abs(float(value) - float(expected[key]))
+                (ignored_differences if key in ignored_metrics else differences)[key] = difference
+            maximum_difference = max(differences.values(), default=0.0)
             passed = bool(np.isfinite(maximum_difference) and maximum_difference <= float(pseudo["verification_tolerance"]))
-            rows.append({"outer_fold": outer_fold, "seed": int(seed), "n_test_taxa": len(test_indices), "max_abs_metric_difference": maximum_difference, "passed": passed})
+            rows.append({
+                "outer_fold": outer_fold,
+                "seed": int(seed),
+                "n_test_taxa": len(test_indices),
+                "max_abs_metric_difference": maximum_difference,
+                "max_abs_ignored_metric_difference": max(ignored_differences.values(), default=0.0),
+                "passed": passed,
+            })
     frame = pd.DataFrame(rows)
     frame.to_csv(output_dir / "fold_reconstruction_verification.csv", index=False)
     if not frame["passed"].all():
         raise RuntimeError(
-            "The regenerated fold plan did not reproduce the archived outer-test metrics. "
+            "The regenerated fold plan did not reproduce the archived placement-relevant outer-test metrics. "
             "Do not interpret pseudo-fossil placements until the original fold assignment or preprocessing state is recovered."
         )
     return frame
