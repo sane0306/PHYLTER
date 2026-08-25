@@ -44,6 +44,6 @@ pseudo_fossil:
     - knn_clade_full
     - knn_clade_phylo
     - knn_clade_resid
-  missing_fractions: [0.0, 0.4, 0.6, 0.7]
+  missing_fractions: [0.1, 0.2, 0.3, 0.5]
   mask_replicates: 10
   mask_seed: 20260825
