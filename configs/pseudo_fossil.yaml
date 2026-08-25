@@ -1,0 +1,37 @@
+# Conservative pseudo-fossil placement using the archived outer-fold PHYLTER models.
+# This deliberately uses a dedicated fold directory so it never overwrites outputs/cv/folds.
+base_config: configs/cv.yaml
+
+paths:
+  processed_bundle: data/processed/reeder2015_species_processed_v1.pkl
+
+model:
+  # Values used immediately before outer-evaluate in PHYLTER_Abrasion (2).ipynb.
+  latent_dim: 8
+  phylo_dim: 6
+  d_embed: 8
+  hidden_dim: 128
+  decoder_hidden_dim: 96
+  dropout: 0.0
+  dropout_embed: 0.0
+
+cv:
+  outer_folds: 5
+  inner_folds: 4
+  split_seed: 0
+
+cv_training:
+  device: auto
+
+pseudo_fossil:
+  # Unzip outer_evaluation-20260825T045217Z-1-001.zip under outputs/cv/.
+  checkpoint_root: outputs/cv/outer_evaluation
+  historical_metrics: outputs/cv/outer_evaluation/outer_test_all_runs.csv
+  # Recreated folds live separately until their archived metrics have been verified.
+  fold_assignment_dir: outputs/pseudo_fossil/folds_recreated
+  output_root: outputs/pseudo_fossil
+  model_seeds: [0, 1, 2, 3]
+  verification_tolerance: 0.00001
+  missing_fractions: [0.0, 0.4, 0.6, 0.7]
+  mask_replicates: 10
+  mask_seed: 20260825
