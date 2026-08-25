@@ -170,6 +170,32 @@ The merged outer-test table has 50 rows, one for every outer-fold/seed pair.
 
 Stage 1 and Stage 2 are Standard VAE controls: Stage 1 fixes `latent_dim=8`, `beta_max=0.01`, and `eta=0`; Stage 2 selects total latent capacity before a split allocation exists. Stage 3 introduces the phylo/residual split, Stage 4 searches only `beta_max` using the fixed KL annealing shape, and Stage 5 searches a constant `eta_max` applied for all 100 epochs. Edit Stage 3's allocation list after Stage 2 where necessary; invalid allocations are skipped rather than silently changed.
 
+## Pseudo-fossil placement from archived outer-fold models
+
+`scripts/pseudo_fossil.py` performs a conservative pseudo-fossil evaluation:
+each outer-test taxon is excluded from training, its PHYLTER `mu_phylo` vector
+is compared with outer-training taxa, and the taxon is placed onto the pruned
+molecular backbone by exhaustive least-squares optimisation. Latent distances
+are calibrated to the molecular patristic-distance scale using outer-training
+pairs only. Missingness is added to the pseudo-fossil only at inference.
+
+Before running, unzip the archived `outer_evaluation` directory beneath
+`outputs/cv/`, so that the checkpoints and `outer_test_all_runs.csv` occur at
+the paths declared in `configs/pseudo_fossil.yaml`. The command creates a
+separate fold plan under `outputs/pseudo_fossil/`; it never overwrites the
+original CV fold directory. It first reloads all archived models and checks
+that the regenerated folds reproduce their saved outer-test metrics. It stops
+if they do not match.
+
+```bash
+python scripts/preprocess.py --config configs/default.yaml
+python scripts/pseudo_fossil.py run --config configs/pseudo_fossil.yaml
+```
+
+The main outputs are `fold_reconstruction_verification.csv`, the per-placement
+table `pseudo_fossil_placements.csv`, and the missingness summary
+`pseudo_fossil_missingness_summary.csv`.
+
 ## Project layout
 
 ```text
