@@ -21,8 +21,8 @@ cv_training:
   grad_clip: 1.0
   # Phase 1: run five seeds.  For phase 2, extend this to [0, ..., 9]
   # and re-run with the same fixed folds; completed seeds are resumed, not repeated.
-  model_seeds: [0, 1, 2]
-  ablation_model_seeds: [0, 1, 2]
+  model_seeds: [0, 1, 2, 3, 4]
+  ablation_model_seeds: [0, 1, 2, 3, 4]
   device: auto
 
 # KL is annealed exactly as in the baseline shape; only beta_kl_final is searchable.
@@ -35,7 +35,7 @@ loss:
 
 # Eta has no schedule in CV. This is the constant weight used on every epoch.
 cv_final:
-  eta_max: 0.6
+  eta_max: 1.0
 
 diagnostics:
   active_unit_variance_threshold: 0.01
