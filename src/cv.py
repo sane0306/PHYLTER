@@ -32,7 +32,7 @@ class FoldAssignment:
     def from_dict(cls, data: dict) -> "FoldAssignment":
         return cls(int(data["n_splits"]), int(data["seed"]), tuple(map(int, data["fold_by_taxon"])))
 
-
+# family folds
 class BalancedFamilyGroupKFold:
     """Assign whole families greedily while balancing taxon and observed-clade counts.
 
