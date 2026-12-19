@@ -1,0 +1,12 @@
+# Reproduce the previous SEA training configuration and tree.
+base_config: configs/legacy_eta1_all_taxa.yaml
+paths:
+  morphology: data/raw/Simoes_2026_morphological_matrix.xlsx
+  tree: data/raw/Simoes2026_teacherTree_2.newick
+  processed_bundle: data/processed/simoes2026_all_taxa_processed_v1.pkl
+  output_root: outputs/legacy_eta1_sea
+preprocess:
+  data_version: simoes2026_all_taxa_processed_v1
+  sheet_name: Morphological matrix
+  header: auto
+  compact_parentheses: false

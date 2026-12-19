@@ -12,7 +12,7 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.diagnostics import summarize_seed_results
+from src.metrics import summarize_seed_results
 from src.search import _learning_curve_figures, _seed_learning_curve_figures
 from src.utils import ensure_dir, save_json
 
@@ -31,7 +31,7 @@ def _combine_csvs(paths: list[Path], output: Path, keys: list[str]) -> pd.DataFr
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--batch", action="append", required=True, type=Path, help="One batch output root; provide twice.")
-    parser.add_argument("--output", type=Path, default=Path("outputs/cv_combined"))
+    parser.add_argument("--output", type=Path, default=Path("outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/cv_combined"))
     args = parser.parse_args()
     if len(args.batch) < 2:
         raise ValueError("Provide at least two non-overlapping batch roots with --batch.")

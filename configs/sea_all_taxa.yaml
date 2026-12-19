@@ -1,0 +1,24 @@
+# SEA refit with the earlier substitution-scaled branch lengths and Serpentes sister topology.
+base_config: configs/final_all_taxa.yaml
+paths:
+  morphology: data/raw/Simoes_2026_morphological_matrix.xlsx
+  tree: data/interim/SEA_teacher_tree_SerpentesSister.newick
+  processed_bundle: data/processed/simoes2026_serpentes_sister_all_taxa_processed_v2.pkl
+  output_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/sea
+preprocess:
+  data_version: simoes2026_serpentes_sister_all_taxa_processed_v2
+  sheet_name: Morphological matrix
+  header: auto
+teacher_tree:
+  genus_policy: attach_mrca
+  genus_column: null
+  mrca_overrides: null
+  strict_status: true
+  expected_extant_taxa: 95
+  expected_reference_tips: 4172
+  ladderize: true
+  tip_order_file: configs/sea_teacher_tip_order.txt
+  format_branch_length: "%.8g"
+  audit_dir: data/interim/sea_teacher_tree
+  taxon_aliases:
+    Rhinophis_melanogaster: Uropeltis_melanogaster

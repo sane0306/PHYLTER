@@ -2,8 +2,7 @@
 base_config: configs/cv.yaml
 
 paths:
-  cv_output_root: outputs/cv_seed_batch_5_9
+  cv_output_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/cv_seed_batch_5_9
 
 cv_training:
   model_seeds: [5, 6, 7, 8, 9]
-  ablation_model_seeds: [5, 6, 7, 8, 9]

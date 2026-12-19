@@ -29,8 +29,12 @@ def kl_standard_normal(mu: torch.Tensor | None, logvar: torch.Tensor | None) -> 
 def pairwise_dist_loss(z_phylo: torch.Tensor, tree_leaf: torch.Tensor) -> torch.Tensor:
     distances = torch.cdist(z_phylo, z_phylo, p=2)
     upper = torch.triu_indices(distances.shape[0], distances.shape[1], offset=1, device=distances.device)
-    latent = distances[upper[0], upper[1]] / distances[upper[0], upper[1]].max().clamp_min(1e-8)
-    phylogeny = tree_leaf[upper[0], upper[1]] / tree_leaf[upper[0], upper[1]].max().clamp_min(1e-8)
+    latent = distances[upper[0], upper[1]]
+    phylogeny = tree_leaf[upper[0], upper[1]]
+    if latent.numel() == 0:
+        return z_phylo.sum() * 0.0
+    latent = latent / latent.mean().clamp_min(1e-8)
+    phylogeny = phylogeny / phylogeny.mean().clamp_min(1e-8)
     return F.mse_loss(latent, phylogeny)
 
 
@@ -42,3 +46,30 @@ def ramp_schedule(epoch: int, epochs: int, start_value: float, end_value: float,
         return float(end_value)
     progress = (epoch - warmup_end) / float(anneal_end - warmup_end)
     return float(start_value + progress * (end_value - start_value))
+
+
+def objective_terms(out: dict, mask: torch.Tensor, targets: list[torch.Tensor], tree: torch.Tensor,
+                    variant: str, loss_cfg: dict, eta: float, epoch: int, epochs: int,
+                    phylo_indices: torch.Tensor | None = None) -> dict[str, torch.Tensor | float]:
+    """The same manuscript objective is used for CV and full-data training."""
+    recon = categorical_reconstruction_loss(out["logits_list"], mask, targets)
+    warmup, anneal = loss_cfg["beta_warmup_frac"], loss_cfg["beta_anneal_end_frac"]
+    if variant == "standard_vae":
+        if eta != 0:
+            raise ValueError("Standard VAE must use eta=0.")
+        beta = ramp_schedule(epoch, epochs, 0.0, loss_cfg["beta_kl_final"], warmup, anneal)
+        kl = kl_standard_normal(out["mu"], out["logvar"])
+        return {"loss": recon + beta * kl, "recon": recon, "kl_full": kl, "beta_kl": beta, "eta": 0.0}
+    if variant != "phylter":
+        raise ValueError(f"Unknown model: {variant}")
+    beta_phylo = ramp_schedule(epoch, epochs, 0.0, loss_cfg["beta_phylo_final"], warmup, anneal)
+    beta_resid = ramp_schedule(epoch, epochs, 0.0, loss_cfg["beta_resid_final"], warmup, anneal)
+    kl_phylo = kl_standard_normal(out["mu_phylo"], out["lv_phylo"])
+    kl_resid = kl_standard_normal(out["mu_resid"], out["lv_resid"])
+    phylo_means = out["mu_phylo"]
+    if phylo_indices is not None:
+        phylo_means = phylo_means.index_select(0, phylo_indices)
+    distance = pairwise_dist_loss(phylo_means, tree) if eta > 0 else recon.new_zeros(())
+    return {"loss": recon + beta_phylo * kl_phylo + beta_resid * kl_resid + eta * distance,
+            "recon": recon, "kl_phylo": kl_phylo, "kl_resid": kl_resid, "dist_loss": distance,
+            "beta_phylo": beta_phylo, "beta_resid": beta_resid, "eta": float(eta)}

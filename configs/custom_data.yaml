@@ -1,0 +1,17 @@
+# Generic PHYLTER input; supply a morphology matrix and an already aligned teacher tree.
+base_config: configs/default.yaml
+experiment_name: phylter_custom
+paths:
+  morphology: data/raw/morphology.csv
+  tree: data/raw/teacher_tree.newick
+  processed_bundle: data/processed/custom_processed.pkl
+  output_root: outputs/custom
+preprocess:
+  data_version: custom_processed
+  sheet_name: 0
+  header: auto
+  extant_only: false
+  require_all_extant_tree_tips: false
+  sister_clades: null
+  allow_morphology_only_taxa: true
+teacher_tree: null

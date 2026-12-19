@@ -1,0 +1,359 @@
+dataset,taxon_key,taxon_display,plot_group,named_limb_reduced,named_mosasauria,lineage
+REA,sphenodon_punctatus,Sphenodon punctatus,Neosphenodontia,False,False,
+REA,dibamus_novaeguineae,Dibamus novaeguineae,Dibamia,True,False,Dibamidae
+REA,anelytropsis_papillosus,Anelytropsis papillosus,Dibamia,True,False,Dibamidae
+REA,saltuarius_cornutus,Saltuarius cornutus,Gekkota,False,False,
+REA,delma_borea,Delma borea,Gekkota,True,False,Pygopodidae
+REA,lialis_burtonis,Lialis burtonis,Gekkota,True,False,Pygopodidae
+REA,rhacodactylus_auriculatus,Rhacodactylus auriculatus,Gekkota,False,False,
+REA,strophurus_ciliaris,Strophurus ciliaris,Gekkota,False,False,
+REA,aeluroscalabotes_felinus,Aeluroscalabotes felinus,Gekkota,False,False,
+REA,coleonyx_variegatus,Coleonyx variegatus,Gekkota,False,False,
+REA,eublepharis_macularius,Eublepharis macularius,Gekkota,False,False,
+REA,teratoscincus_przewalskii,Teratoscincus przewalskii,Gekkota,False,False,
+REA,gonatodes_albogularis,Gonatodes albogularis,Gekkota,False,False,
+REA,gekko_gecko,Gekko gecko,Gekkota,False,False,
+REA,phelsuma_lineata,Phelsuma lineata,Gekkota,False,False,
+REA,cricosaura_typica,Cricosaura typica,Scincoidea,False,False,
+REA,xantusia_vigilis,Xantusia vigilis,Scincoidea,False,False,
+REA,lepidophyma_flavimaculatum,Lepidophyma flavimaculatum,Scincoidea,False,False,
+REA,cordylosaurus_subtessellatus,Cordylosaurus subtessellatus,Scincoidea,False,False,
+REA,zonosaurus_ornatus,Zonosaurus ornatus,Scincoidea,False,False,
+REA,platysaurus_imperator,Platysaurus imperator,Scincoidea,False,False,
+REA,smaug_mossambicus,Smaug mossambicus,Scincoidea,False,False,
+REA,acontias_percivali,Acontias percivali,Scincoidea,True,False,Acontias
+REA,brachymeles_gracilis,Brachymeles gracilis,Scincoidea,False,False,
+REA,plestiodon_fasciatus,Plestiodon fasciatus,Scincoidea,False,False,
+REA,scincus,Scincus,Scincoidea,False,False,
+REA,feylinia_polylepis,Feylinia polylepis,Scincoidea,True,False,Feylinia
+REA,amphiglossus_splendidus,Amphiglossus splendidus,Scincoidea,False,False,
+REA,eugongylus_rufescens,Eugongylus rufescens,Scincoidea,False,False,
+REA,sphenomorphus_solomonis,Sphenomorphus solomonis,Scincoidea,False,False,
+REA,tiliqua_scincoides,Tiliqua scincoides,Scincoidea,False,False,
+REA,trachylepis_quinquetaeniata,Trachylepis quinquetaeniata,Scincoidea,False,False,
+REA,callopistes_maculatus,Callopistes maculatus,Lacertoidea,False,False,
+REA,tupinambis_teguixin,Tupinambis teguixin,Lacertoidea,False,False,
+REA,teius_teyou,Teius teyou,Lacertoidea,False,False,
+REA,aspidoscelis_tigris,Aspidoscelis tigris,Lacertoidea,False,False,
+REA,pholidobolus_montium,Pholidobolus montium,Lacertoidea,False,False,
+REA,colobosaura_modesta,Colobosaura modesta,Lacertoidea,False,False,
+REA,rhineura_floridana,Rhineura floridana,Lacertoidea,True,False,Amphisbaenia
+REA,bipes_canaliculatus,Bipes canaliculatus,Lacertoidea,True,False,Amphisbaenia
+REA,bipes_biporus,Bipes biporus,Lacertoidea,True,False,Amphisbaenia
+REA,trogonophis_wiegmanni,Trogonophis wiegmanni,Lacertoidea,True,False,Amphisbaenia
+REA,diplometopon_zarudnyi,Diplometopon zarudnyi,Lacertoidea,True,False,Amphisbaenia
+REA,geocalamus_acutus,Geocalamus acutus,Lacertoidea,True,False,Amphisbaenia
+REA,amphisbaena_fuliginosa,Amphisbaena fuliginosa,Lacertoidea,True,False,Amphisbaenia
+REA,lacerta_viridis,Lacerta viridis,Lacertoidea,False,False,
+REA,takydromus_sexlineatus,Takydromus sexlineatus,Other / disputed fossils,False,False,
+REA,heloderma_suspectum,Heloderma suspectum,Anguimorpha,False,False,
+REA,heloderma_horridum,Heloderma horridum,Anguimorpha,False,False,
+REA,xenosaurus_grandis,Xenosaurus grandis,Anguimorpha,False,False,
+REA,xenosaurus_platyceps,Xenosaurus platyceps,Anguimorpha,False,False,
+REA,celestus_enneagrammus,Celestus enneagrammus,Anguimorpha,False,False,
+REA,anniella_pulchra,Anniella pulchra,Anguimorpha,True,False,Anniella
+REA,pseudopus_apodus,Pseudopus apodus,Anguimorpha,True,False,Anguinae
+REA,elgaria_multicarinata,Elgaria multicarinata,Anguimorpha,False,False,
+REA,shinisaurus_crocodilurus,Shinisaurus crocodilurus,Anguimorpha,False,False,
+REA,lanthanotus_borneensis,Lanthanotus borneensis,Anguimorpha,False,False,
+REA,varanus_exanthematicus,Varanus exanthematicus,Anguimorpha,False,False,
+REA,varanus_salvator,Varanus salvator,Anguimorpha,False,False,
+REA,varanus_acanthurus,Varanus acanthurus,Anguimorpha,False,False,
+REA,brookesia_brygooi,Brookesia brygooi,Iguania,False,False,
+REA,chamaeleo_laevigatus,Chamaeleo laevigatus,Iguania,False,False,
+REA,uromastyx_aegyptia,Uromastyx aegyptia,Iguania,False,False,
+REA,leiolepis_belliana,Leiolepis belliana,Iguania,False,False,
+REA,physignathus_cocincinus,Physignathus cocincinus,Iguania,False,False,
+REA,pogona_vitticeps,Pogona vitticeps,Iguania,False,False,
+REA,agama_agama,Agama agama,Iguania,False,False,
+REA,calotes_emma,Calotes emma,Iguania,False,False,
+REA,leiocephalus_barahonensis,Leiocephalus barahonensis,Iguania,False,False,
+REA,dipsosaurus_dorsalis,Dipsosaurus dorsalis,Iguania,False,False,
+REA,brachylophus_fasciatus,Brachylophus fasciatus,Iguania,False,False,
+REA,sauromalus_ater,Sauromalus ater,Iguania,False,False,
+REA,morunasaurus_annularis,Morunasaurus annularis,Iguania,False,False,
+REA,enyalioides_laticeps,Enyalioides laticeps,Iguania,False,False,
+REA,corytophanes_cristatus,Corytophanes cristatus,Iguania,False,False,
+REA,basiliscus_basiliscus,Basiliscus basiliscus,Iguania,False,False,
+REA,gambelia_wislizenii,Gambelia wislizenii,Iguania,False,False,
+REA,crotaphytus_collaris,Crotaphytus collaris,Iguania,False,False,
+REA,stenocercus_guentheri,Stenocercus guentheri,Iguania,False,False,
+REA,uranoscodon_superciliosus,Uranoscodon superciliosus,Iguania,False,False,
+REA,plica_plica,Plica plica,Iguania,False,False,
+REA,chalarodon_madagascariensis,Chalarodon madagascariensis,Iguania,False,False,
+REA,oplurus_cyclurus,Oplurus cyclurus,Iguania,False,False,
+REA,urostrophus_vautieri,Urostrophus vautieri,Iguania,False,False,
+REA,pristidactylus_torquatus,Pristidactylus torquatus,Iguania,False,False,
+REA,leiosaurus_catamarcensis,Leiosaurus catamarcensis,Iguania,False,False,
+REA,phymaturus_palluma,Phymaturus palluma,Iguania,False,False,
+REA,liolaemus_bellii,Liolaemus bellii,Iguania,False,False,
+REA,uma_scoparia,Uma scoparia,Iguania,False,False,
+REA,phrynosoma_platyrhinos,Phrynosoma platyrhinos,Iguania,False,False,
+REA,petrosaurus_mearnsi,Petrosaurus mearnsi,Iguania,False,False,
+REA,uta_stansburiana,Uta stansburiana,Iguania,False,False,
+REA,sceloporus_variabilis,Sceloporus variabilis,Iguania,False,False,
+REA,polychrus_marmoratus,Polychrus marmoratus,Iguania,False,False,
+REA,anolis_carolinensis,Anolis carolinensis,Iguania,False,False,
+REA,rena_dulcis,Rena dulcis,Serpentes,True,False,Serpentes
+REA,typhlops_jamaicensis,Typhlops jamaicensis,Serpentes,True,False,Serpentes
+REA,typhlophis_squamosus,Typhlophis squamosus,Serpentes,True,False,Serpentes
+REA,liotyphlops_albirostris,Liotyphlops albirostris,Serpentes,True,False,Serpentes
+REA,anilius_scytale,Anilius scytale,Serpentes,True,False,Serpentes
+REA,trachyboa_boulengeri,Trachyboa boulengeri,Serpentes,True,False,Serpentes
+REA,tropidophis_haetianus,Tropidophis haetianus,Serpentes,True,False,Serpentes
+REA,xenopeltis_unicolor,Xenopeltis unicolor,Serpentes,True,False,Serpentes
+REA,loxocemus_bicolor,Loxocemus bicolor,Serpentes,True,False,Serpentes
+REA,python_molurus,Python molurus,Serpentes,True,False,Serpentes
+REA,aspidites_melanocephalus,Aspidites melanocephalus,Serpentes,True,False,Serpentes
+REA,xenophidion_acanthognathus,Xenophidion acanthognathus,Serpentes,True,False,Serpentes
+REA,casarea_dussumieri,Casarea dussumieri,Serpentes,True,False,Serpentes
+REA,calabaria_reinhardtii,Calabaria reinhardtii,Serpentes,True,False,Serpentes
+REA,lichanura_trivirgata,Lichanura trivirgata,Serpentes,True,False,Serpentes
+REA,exiliboa_placata,Exiliboa placata,Serpentes,True,False,Serpentes
+REA,ungaliophis_continentalis,Ungaliophis continentalis,Serpentes,True,False,Serpentes
+REA,eryx_colubrinus,Eryx colubrinus,Serpentes,True,False,Serpentes
+REA,boa_constrictor,Boa constrictor,Serpentes,True,False,Serpentes
+REA,chilabothrus_striatus,Chilabothrus striatus,Serpentes,True,False,Serpentes
+REA,cylindrophis_ruffus,Cylindrophis ruffus,Serpentes,True,False,Serpentes
+REA,anomochilus_leonardi,Anomochilus leonardi,Serpentes,True,False,Serpentes
+REA,uropeltis_melanogaster,Uropeltis melanogaster,Serpentes,True,False,Serpentes
+REA,acrochordus_granulatus,Acrochordus granulatus,Serpentes,True,False,Serpentes
+REA,xenodermus_javanicus,Xenodermus javanicus,Serpentes,True,False,Serpentes
+REA,pareas_hamptoni,Pareas hamptoni,Serpentes,True,False,Serpentes
+REA,daboia_russelii,Daboia russelii,Serpentes,True,False,Serpentes
+REA,causus_rhombeatus,Causus rhombeatus,Serpentes,True,False,Serpentes
+REA,azemiops_feae,Azemiops feae,Serpentes,True,False,Serpentes
+REA,bothrops_asper,Bothrops asper,Serpentes,True,False,Serpentes
+REA,lachesis_muta,Lachesis muta,Serpentes,True,False,Serpentes
+REA,agkistrodon_contortrix,Agkistrodon contortrix,Serpentes,True,False,Serpentes
+REA,atractaspis_irregularis,Atractaspis irregularis,Serpentes,True,False,Serpentes
+REA,aparallactus_werneri,Aparallactus werneri,Serpentes,True,False,Serpentes
+REA,lycophidion_capense,Lycophidion capense,Serpentes,True,False,Serpentes
+REA,micrurus_fulvius,Micrurus fulvius,Serpentes,True,False,Serpentes
+REA,naja_naja,Naja naja,Serpentes,True,False,Serpentes
+REA,laticauda_colubrina,Laticauda colubrina,Serpentes,True,False,Serpentes
+REA,notechis_scutatus,Notechis scutatus,Serpentes,True,False,Serpentes
+REA,coluber_constrictor,Coluber constrictor,Serpentes,True,False,Serpentes
+REA,lampropeltis_getula,Lampropeltis getula,Serpentes,True,False,Serpentes
+REA,afronatrix_anoscopus,Afronatrix anoscopus,Serpentes,True,False,Serpentes
+REA,amphiesma_stolatum,Amphiesma stolatum,Serpentes,True,False,Serpentes
+REA,xenochrophis_piscator,Xenochrophis piscator,Serpentes,True,False,Serpentes
+REA,natrix_natrix,Natrix natrix,Serpentes,True,False,Serpentes
+REA,thamnophis_marcianus,Thamnophis marcianus,Serpentes,True,False,Serpentes
+REA,kallimodon_pulchellus,Kallimodon pulchellus,Other / disputed fossils,False,False,
+REA,gephyrosaurus_bridensis,Gephyrosaurus bridensis,Other / disputed fossils,False,False,
+REA,huehuecuetzpalli_mixtecus,Huehuecuetzpalli mixtecus,Other / disputed fossils,False,False,
+REA,ctenomastax_parva,Ctenomastax parva,Other / disputed fossils,False,False,
+REA,priscagama_gobiensis,Priscagama gobiensis,Other / disputed fossils,False,False,
+REA,mimeosaurus_crassus,Mimeosaurus crassus,Other / disputed fossils,False,False,
+REA,phrynosomimus_asper,Phrynosomimus asper,Other / disputed fossils,False,False,
+REA,temujinia_ellisoni,Temujinia ellisoni,Other / disputed fossils,False,False,
+REA,saichangurvel_davidsoni,Saichangurvel davidsoni,Other / disputed fossils,False,False,
+REA,isodontosaurus_gracilis,Isodontosaurus gracilis,Other / disputed fossils,False,False,
+REA,zapsosaurus_sceliphros,Zapsosaurus sceliphros,Other / disputed fossils,False,False,
+REA,polrussia_mongoliensis,Polrussia mongoliensis,Other / disputed fossils,False,False,
+REA,aciprion_formosum,Aciprion formosum,Other / disputed fossils,False,False,
+REA,armandisaurus_explorator,Armandisaurus explorator,Other / disputed fossils,False,False,
+REA,tchingisaurus_multivagus,Tchingisaurus multivagus,Other / disputed fossils,False,False,
+REA,gobinatus_arenosus,Gobinatus arenosus,Other / disputed fossils,False,False,
+REA,adamisaurus_magnidentatus,Adamisaurus magnidentatus,Other / disputed fossils,False,False,
+REA,gilmoreteius,Gilmoreteius,Other / disputed fossils,False,False,
+REA,polyglyphanodon_sternberg,Polyglyphanodon sternberg,Other / disputed fossils,False,False,
+REA,sineoamphisbaena_hexatabu,Sineoamphisbaena hexatabu,Other / disputed fossils,False,False,
+REA,adriosaurus_suessi,Adriosaurus suessi,Mosasauria / Dolichosauria,False,True,marine_ophidiomorph_affinity_unresolved
+REA,pontosaurus,Pontosaurus,Mosasauria / Dolichosauria,False,True,
+REA,aigialosaurus_dalmaticus,Aigialosaurus dalmaticus,Mosasauria / Dolichosauria,False,True,
+REA,clidastes,Clidastes,Mosasauria / Dolichosauria,False,True,
+REA,platecarpus,Platecarpus,Mosasauria / Dolichosauria,False,True,
+REA,plotosaurus,Plotosaurus,Mosasauria / Dolichosauria,False,True,
+REA,tylosaurus,Tylosaurus,Mosasauria / Dolichosauria,False,True,
+REA,eichstaettisaurus,Eichstaettisaurus,Other / disputed fossils,False,False,
+REA,amnh_fr_21444,AMNH FR 21444,Other / disputed fossils,False,False,
+REA,paramacellodus,Paramacellodus,Other / disputed fossils,False,False,
+REA,parmeosaurus_scutatus,Parmeosaurus scutatus,Other / disputed fossils,False,False,
+REA,tepexisaurus_tepexii,Tepexisaurus tepexii,Other / disputed fossils,False,False,
+REA,palaeoxantusia_sp,Palaeoxantusia sp.,Other / disputed fossils,False,False,
+REA,myrmecodaptria_microphagosa,Myrmecodaptria microphagosa,Other / disputed fossils,False,False,
+REA,carusia_intermedia,Carusia intermedia,Other / disputed fossils,False,False,
+REA,globaura_venusta,Globaura venusta,Other / disputed fossils,False,False,
+REA,hymenosaurus_clarki,Hymenosaurus clarki,Other / disputed fossils,False,False,
+REA,eoxanta_lacertifrons,Eoxanta lacertifrons,Other / disputed fossils,False,False,
+REA,peltosaurus_granulosus,Peltosaurus granulosus,Other / disputed fossils,False,False,
+REA,helodermoides_tuberculatus,Helodermoides tuberculatus,Other / disputed fossils,False,False,
+REA,gobiderma_pulchrum,Gobiderma pulchrum,Other / disputed fossils,False,False,
+REA,estesia_mongoliensis,Estesia mongoliensis,Other / disputed fossils,False,False,
+REA,aiolosaurus_oriens,Aiolosaurus oriens,Other / disputed fossils,False,False,
+REA,saniwa,Saniwa,Other / disputed fossils,False,False,
+REA,spathorhynchus_fossorium,Spathorhynchus fossorium,Other / disputed fossils,False,False,
+REA,dyticonastis_rensbergeri,Dyticonastis rensbergeri,Other / disputed fossils,False,False,
+REA,najash_rionegrina,Najash rionegrina,Serpentes,True,False,Serpentes
+REA,dinilysia_patagonica,Dinilysia patagonica,Serpentes,True,False,Serpentes
+REA,haasiophis_terrasanctus,Haasiophis terrasanctus,Serpentes,True,False,Serpentes
+REA,eupodophis_descouensis,Eupodophis descouensis,Serpentes,True,False,Serpentes
+REA,pachyrhachis_problematicus,Pachyrhachis problematicus,Serpentes,True,False,Serpentes
+SEA,sphenodon_punctatus,Sphenodon punctatus,Neosphenodontia,False,False,
+SEA,dibamus_novaeguineae,Dibamus novaeguineae,Dibamia,True,False,Dibamidae
+SEA,lialis_burtonis,Lialis burtonis,Gekkota,True,False,Pygopodidae
+SEA,pygopus_lepidopodus,Pygopus lepidopodus,Gekkota,True,False,Pygopodidae
+SEA,bavayia_cyclura,Bavayia cyclura,Gekkota,False,False,
+SEA,dactylocnemis_pacificus,Dactylocnemis pacificus,Gekkota,False,False,
+SEA,coleonyx_variegatus,Coleonyx variegatus,Gekkota,False,False,
+SEA,eublepharis_macularius,Eublepharis macularius,Gekkota,False,False,
+SEA,aristelliger_praesignis,Aristelliger praesignis,Gekkota,False,False,
+SEA,gonatodes_humeralis,Gonatodes humeralis,Gekkota,False,False,
+SEA,sphaerodactylus_copei,Sphaerodactylus copei,Gekkota,False,False,
+SEA,thecadactylus_rapicauda,Thecadactylus rapicauda,Gekkota,False,False,
+SEA,tarentola_mauritanica,Tarentola mauritanica,Gekkota,False,False,
+SEA,phelsuma_lineata,Phelsuma lineata,Gekkota,False,False,
+SEA,gekko_gecko,Gekko gecko,Gekkota,False,False,
+SEA,gehyra_mutilata,Gehyra mutilata,Gekkota,False,False,
+SEA,xantusia_vigilis,Xantusia vigilis,Scincoidea,False,False,
+SEA,lepidophyma_flavimaculatum,Lepidophyma flavimaculatum,Scincoidea,False,False,
+SEA,broadleysaurus_major,Broadleysaurus major,Scincoidea,False,False,
+SEA,cordylus_niger,Cordylus niger,Scincoidea,False,False,
+SEA,platysaurus,Platysaurus,Scincoidea,False,False,
+SEA,acontias,Acontias,Scincoidea,True,False,Acontias
+SEA,plestiodon_fasciatus,Plestiodon fasciatus,Scincoidea,False,False,
+SEA,chalcides_ocellatus,Chalcides ocellatus,Scincoidea,False,False,
+SEA,feylinia,Feylinia,Scincoidea,True,False,Feylinia
+SEA,lerista_bougainvillii,Lerista bougainvillii,Scincoidea,False,False,
+SEA,mabuya_mabouya,Mabuya mabouya,Scincoidea,False,False,
+SEA,egernia_stokesii,Egernia stokesii,Scincoidea,False,False,
+SEA,tiliqua_rugosa,Tiliqua rugosa,Scincoidea,False,False,
+SEA,tupinambis_teguixin,Tupinambis teguixin,Lacertoidea,False,False,
+SEA,ameiva_ameiva,Ameiva ameiva,Lacertoidea,False,False,
+SEA,teius_teyou,Teius teyou,Lacertoidea,False,False,
+SEA,bachia_intermedia,Bachia intermedia,Lacertoidea,False,False,Bachia
+SEA,riama_striata,Riama striata,Lacertoidea,False,False,
+SEA,pholidobolus_montium,Pholidobolus montium,Lacertoidea,False,False,
+SEA,petracola_ventrimaculatus,Petracola ventrimaculatus,Lacertoidea,False,False,
+SEA,timon_lepidus,Timon lepidus,Lacertoidea,False,False,
+SEA,lacerta_viridis,Lacerta viridis,Lacertoidea,False,False,
+SEA,rhineura_floridana,Rhineura floridana,Lacertoidea,True,False,Amphisbaenia
+SEA,bipes_biporus,Bipes biporus,Lacertoidea,True,False,Amphisbaenia
+SEA,blanus_cinereus,Blanus cinereus,Lacertoidea,True,False,Amphisbaenia
+SEA,trogonophis_wiegmanni,Trogonophis wiegmanni,Lacertoidea,True,False,Amphisbaenia
+SEA,amphisbaena_alba,Amphisbaena alba,Lacertoidea,True,False,Amphisbaenia
+SEA,lanthanotus_borneensis,Lanthanotus borneensis,Anguimorpha,False,False,
+SEA,varanus_albigularis,Varanus albigularis,Anguimorpha,False,False,
+SEA,varanus_salvator,Varanus salvator,Anguimorpha,False,False,
+SEA,heloderma_suspectum,Heloderma suspectum,Anguimorpha,False,False,
+SEA,xenosaurus_grandis,Xenosaurus grandis,Anguimorpha,False,False,
+SEA,ophiodes_striatus,Ophiodes striatus,Anguimorpha,True,False,Ophiodes
+SEA,diploglossus,Diploglossus,Anguimorpha,False,False,
+SEA,celestus,Celestus,Anguimorpha,False,False,
+SEA,anniella_pulchra,Anniella pulchra,Anguimorpha,True,False,Anniella
+SEA,pseudopus_apodus,Pseudopus apodus,Anguimorpha,True,False,Anguinae
+SEA,elgaria_multicarinata,Elgaria multicarinata,Anguimorpha,False,False,
+SEA,trioceros_jacksonii,Trioceros jacksonii,Iguania,False,False,
+SEA,uromastyx_aegyptia,Uromastyx aegyptia,Iguania,False,False,
+SEA,agama_agama,Agama agama,Iguania,False,False,
+SEA,leiocephalus_carinatus,Leiocephalus carinatus,Iguania,False,False,
+SEA,iguana_iguana,Iguana iguana,Iguania,False,False,
+SEA,hoplocercus_spinosus,Hoplocercus spinosus,Iguania,False,False,
+SEA,crotaphytus_collaris,Crotaphytus collaris,Iguania,False,False,
+SEA,stenocercus,Stenocercus,Iguania,False,False,
+SEA,liolaemus,Liolaemus,Iguania,False,False,
+SEA,oplurus_cyclurus,Oplurus cyclurus,Iguania,False,False,
+SEA,pristidactylus,Pristidactylus,Iguania,False,False,
+SEA,phrynosoma_modestum,Phrynosoma modestum,Iguania,False,False,
+SEA,sceloporus_undulatus,Sceloporus undulatus,Iguania,False,False,
+SEA,polychrus_marmoratus,Polychrus marmoratus,Iguania,False,False,
+SEA,anolis_carolinensis,Anolis carolinensis,Iguania,False,False,
+SEA,rena_humilis,Rena humilis,Serpentes,True,False,Serpentes
+SEA,afrotyphlops_punctatus,Afrotyphlops punctatus,Serpentes,True,False,Serpentes
+SEA,liotyphlops_albirostris,Liotyphlops albirostris,Serpentes,True,False,Serpentes
+SEA,anilius_scytale,Anilius scytale,Serpentes,True,False,Serpentes
+SEA,tropidophis_melanurus,Tropidophis melanurus,Serpentes,True,False,Serpentes
+SEA,xenopeltis_unicolor,Xenopeltis unicolor,Serpentes,True,False,Serpentes
+SEA,loxocemus_bicolor,Loxocemus bicolor,Serpentes,True,False,Serpentes
+SEA,python,Python,Serpentes,True,False,Serpentes
+SEA,calabaria_reinhardtii,Calabaria reinhardtii,Serpentes,True,False,Serpentes
+SEA,lichanura_trivirgata,Lichanura trivirgata,Serpentes,True,False,Serpentes
+SEA,eryx_miliaris,Eryx miliaris,Serpentes,True,False,Serpentes
+SEA,boa_constrictor,Boa constrictor,Serpentes,True,False,Serpentes
+SEA,cylindrophis_ruffus,Cylindrophis ruffus,Serpentes,True,False,Serpentes
+SEA,rhinophis_melanogaster,Rhinophis melanogaster,Serpentes,True,False,Serpentes
+SEA,acrochordus_javanicus,Acrochordus javanicus,Serpentes,True,False,Serpentes
+SEA,achalinus_spinalis,Achalinus spinalis,Serpentes,True,False,Serpentes
+SEA,daboia_russelii,Daboia russelii,Serpentes,True,False,Serpentes
+SEA,crotalus_horridus,Crotalus horridus,Serpentes,True,False,Serpentes
+SEA,hypsiscopus_plumbea,Hypsiscopus plumbea,Serpentes,True,False,Serpentes
+SEA,thamnophis_elegans,Thamnophis elegans,Serpentes,True,False,Serpentes
+SEA,diadophis_punctatus,Diadophis punctatus,Serpentes,True,False,Serpentes
+SEA,atractaspis_irregularis,Atractaspis irregularis,Serpentes,True,False,Serpentes
+SEA,boaedon_fuliginosus,Boaedon fuliginosus,Serpentes,True,False,Serpentes
+SEA,naja_naja,Naja naja,Serpentes,True,False,Serpentes
+SEA,laticauda_colubrina,Laticauda colubrina,Serpentes,True,False,Serpentes
+SEA,hydrophis_cyanocinctus,Hydrophis cyanocinctus,Serpentes,True,False,Serpentes
+SEA,youngina_capensis,Youngina capensis,Other / disputed fossils,False,False,
+SEA,prolacerta_broomi,Prolacerta broomi,Other / disputed fossils,False,False,
+SEA,proterosuchus,Proterosuchus,Other / disputed fossils,False,False,
+SEA,euparkeria_capensis,Euparkeria capensis,Other / disputed fossils,False,False,
+SEA,erythrosuchus_africanus,Erythrosuchus africanus,Other / disputed fossils,False,False,
+SEA,palaeagama_vielhaueri,Palaeagama vielhaueri,Other / disputed fossils,False,False,
+SEA,fraxinisaura_rozynekae,Fraxinisaura rozynekae,Other / disputed fossils,False,False,
+SEA,sophineta_cracoviensis,Sophineta cracoviensis,Other / disputed fossils,False,False,
+SEA,taytalura_alcoberi,Taytalura alcoberi,Other / disputed fossils,False,False,
+SEA,gephyrosaurus_bridensis,Gephyrosaurus bridensis,Other / disputed fossils,False,False,
+SEA,diphydontosaurus_avonis,Diphydontosaurus avonis,Other / disputed fossils,False,False,
+SEA,planocephalosaurus_robinsonae,Planocephalosaurus robinsonae,Other / disputed fossils,False,False,
+SEA,clevosaurus_hudsoni,Clevosaurus hudsoni,Other / disputed fossils,False,False,
+SEA,clevosaurus_brasiliensis,Clevosaurus brasiliensis,Other / disputed fossils,False,False,
+SEA,homeosaurus,Homeosaurus,Other / disputed fossils,False,False,
+SEA,palaeopleurosaurus_posidoniae,Palaeopleurosaurus posidoniae,Other / disputed fossils,False,False,
+SEA,pleurosaurus,Pleurosaurus,Other / disputed fossils,False,False,
+SEA,kallimodon_pulchellus,Kallimodon pulchellus,Other / disputed fossils,False,False,
+SEA,leptosaurus_neptunius,Leptosaurus neptunius,Other / disputed fossils,False,False,
+SEA,priosphenodon_avelasi,Priosphenodon avelasi,Other / disputed fossils,False,False,
+SEA,megachirella_wachtleri,Megachirella wachtleri,Other / disputed fossils,False,False,
+SEA,marmoretta_oxoniensis,Marmoretta oxoniensis,Other / disputed fossils,False,False,
+SEA,huehuecuetzpalli_mixtecus,Huehuecuetzpalli mixtecus,Other / disputed fossils,False,False,
+SEA,oculudentavis,Oculudentavis,Other / disputed fossils,False,False,
+SEA,bellairsia_gracilis,Bellairsia gracilis,Other / disputed fossils,False,False,
+SEA,eichstaettisaurus_schroederi,Eichstaettisaurus schroederi,Other / disputed fossils,False,False,
+SEA,gobekko_cretacicus,Gobekko cretacicus,Other / disputed fossils,False,False,
+SEA,eoscincus_ornatus,Eoscincus ornatus,Other / disputed fossils,False,False,
+SEA,paramacellodus_oweni,Paramacellodus oweni,Other / disputed fossils,False,False,
+SEA,becklesius_cataphractus,Becklesius cataphractus,Other / disputed fossils,False,False,
+SEA,yabeinosaurus_robustus,Yabeinosaurus robustus,Other / disputed fossils,False,False,
+SEA,gobinatus_arenosus,Gobinatus arenosus,Other / disputed fossils,False,False,
+SEA,gilmoreteius_chulsanensis,Gilmoreteius chulsanensis,Other / disputed fossils,False,False,
+SEA,polyglyphanodon_sternbergi,Polyglyphanodon sternbergi,Other / disputed fossils,False,False,
+SEA,stefanikia_sidereal,Stefanikia sidereal,Other / disputed fossils,False,False,
+SEA,cryptolacerta_hassiaca,Cryptolacerta hassiaca,Other / disputed fossils,False,False,
+SEA,slavoia_darevskii,Slavoia darevskii,Other / disputed fossils,False,False,
+SEA,dalinghosaurus_longidigitus,Dalinghosaurus longidigitus,Other / disputed fossils,False,False,
+SEA,meyasaurus_diazromerali,Meyasaurus diazromerali,Other / disputed fossils,False,False,
+SEA,globaura_venusta,Globaura venusta,Other / disputed fossils,False,False,
+SEA,ctenomastax_parva,Ctenomastax parva,Other / disputed fossils,False,False,
+SEA,phrynosomimus_asper,Phrynosomimus asper,Other / disputed fossils,False,False,
+SEA,pleurodontagama_aenigmatoides,Pleurodontagama aenigmatoides,Other / disputed fossils,False,False,
+SEA,priscagama_gobiensis,Priscagama gobiensis,Other / disputed fossils,False,False,
+SEA,saichangurvel_davidsoni,Saichangurvel davidsoni,Other / disputed fossils,False,False,
+SEA,igua_minuta,Igua minuta,Other / disputed fossils,False,False,
+SEA,temujinia_ellisoni,Temujinia ellisoni,Other / disputed fossils,False,False,
+SEA,carusia_intermedia,Carusia intermedia,Other / disputed fossils,False,False,
+SEA,myrmecodaptria_microphagosa,Myrmecodaptria microphagosa,Other / disputed fossils,False,False,
+SEA,peltosaurus_granulosus,Peltosaurus granulosus,Other / disputed fossils,False,False,
+SEA,gobiderma_pulchrum,Gobiderma pulchrum,Other / disputed fossils,False,False,
+SEA,saniwides_mongoliensis,Saniwides mongoliensis,Other / disputed fossils,False,False,
+SEA,telmasaurus_grangeri,Telmasaurus grangeri,Other / disputed fossils,False,False,
+SEA,archaeovaranus_lii,Archaeovaranus lii,Other / disputed fossils,False,False,
+SEA,saniwa_ensidens,Saniwa ensidens,Other / disputed fossils,False,False,
+SEA,adriosaurus_suessi,Adriosaurus suessi,Mosasauria / Dolichosauria,False,True,marine_ophidiomorph_affinity_unresolved
+SEA,dolichosaurus_longicollis,Dolichosaurus longicollis,Mosasauria / Dolichosauria,False,True,marine_ophidiomorph_affinity_unresolved
+SEA,pontosaurus,Pontosaurus,Mosasauria / Dolichosauria,False,True,
+SEA,tetrapodophis_amplectus,Tetrapodophis amplectus,Mosasauria / Dolichosauria,True,True,affinity_disputed
+SEA,aigialosaurus,Aigialosaurus,Mosasauria / Dolichosauria,False,True,
+SEA,tethysaurus,Tethysaurus,Mosasauria / Dolichosauria,False,True,
+SEA,yaguarasaurus,Yaguarasaurus,Mosasauria / Dolichosauria,False,True,
+SEA,sanajeh_indicus,Sanajeh indicus,Serpentes,True,False,Serpentes
+SEA,tematara_mirim,Tametara mirim,Serpentes,True,False,Serpentes
+SEA,najash_rionegrina,Najash rionegrina,Serpentes,True,False,Serpentes
+SEA,dinilysia_patagonica,Dinilysia patagonica,Serpentes,True,False,Serpentes
+SEA,yurlunggur,Yurlunggur,Serpentes,True,False,Serpentes
+SEA,wonambi,Wonambi,Serpentes,True,False,Serpentes
+SEA,pachyrhachis_problematicus,Pachyrhachis problematicus,Serpentes,True,False,Serpentes
+SEA,haasiophis_terrasanctus,Haasiophis terrasanctus,Serpentes,True,False,Serpentes
+SEA,spathorhynchus_fossorium,Spathorhynchus fossorium,Other / disputed fossils,False,False,

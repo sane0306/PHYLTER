@@ -1,42 +1,17 @@
-# Fixed, outer-test-only comparison configuration.
+# Fixed, train/test comparison configuration.
 # No inner-CV tuning or researcher decisions are read by these experiments.
 base_config: configs/cv.yaml
 
 paths:
-  cv_output_root: outputs/cv_outer_comparison
-
-model:
-  latent_dim: 8
-  phylo_dim: 6
-  d_embed: 8
-  hidden_dim: 128
-  decoder_hidden_dim: 96
-  dropout: 0.0
-  dropout_embed: 0.0
+  cv_output_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/cv_outer_comparison_same_tree
 
 cv_training:
-  epochs: 100
   eval_every: 100
-  lr: 0.001
-  weight_decay: 0.0001
-  grad_clip: 1.0
-  device: auto
-
-loss:
-  beta_kl_final: 0.01
-  beta_phylo_final: 0.001
-  beta_resid_final: 0.01
-  beta_warmup_frac: 0.10
-  beta_anneal_end_frac: 0.50
-  dist_on_mu: true
-
-cv_final:
-  eta_max: 1.0
 
 comparison:
   # Standard VAE results are averaged within each outer fold before comparison.
   standard_model_seeds: [0, 1, 2, 3]
-  # This one seed is held fixed across every correct-tree and random-tree run.
+  # This model seed is held fixed across all 20 randomized trees.
   random_tree_model_seed: 0
   # Twenty replicate-level null statistics: each is the mean across five outer folds.
   n_tree_permutations: 20

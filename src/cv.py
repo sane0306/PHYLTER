@@ -126,6 +126,14 @@ def save_fold_plan(path: str | Path, outer: FoldAssignment, inner: dict[int, Fol
         fold_balance_table(assignment, family_labels, clade_labels).to_csv(path / f"inner_outer{fold}_fold_balance.csv", index=False)
 
 
-def load_fold_plan(path: str | Path) -> tuple[FoldAssignment, dict[int, FoldAssignment]]:
-    data = load_json(Path(path) / "fold_assignments.json")
-    return FoldAssignment.from_dict(data["outer"]), {int(key): FoldAssignment.from_dict(value) for key, value in data["inner"].items()}
+def load_fold_plan(path: str | Path, taxon_names: Iterable[str] | None = None) -> tuple[FoldAssignment, dict[int, FoldAssignment]]:
+    """Load fixed fold indices and optionally check the exact prepared taxon order."""
+    path = Path(path)
+    data = load_json(path / "fold_assignments.json")
+    outer = FoldAssignment.from_dict(data["outer"])
+    inner = {int(key): FoldAssignment.from_dict(value) for key, value in data["inner"].items()}
+    if taxon_names is not None:
+        audit = pd.read_csv(path / "outer_taxon_assignments.csv").sort_values("taxon_index")
+        if audit["taxon"].astype(str).tolist() != list(map(str, taxon_names)) or audit["fold"].astype(int).tolist() != list(outer.fold_by_taxon):
+            raise ValueError(f"Fold plan at {path} does not match the prepared taxon order. Use the correct fold directory or generate a new plan.")
+    return outer, inner

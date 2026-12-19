@@ -1,4 +1,4 @@
-"""Persist L20-compatible configuration, histories, weights, and final latents."""
+"""Persist model configuration, histories, weights, and final latent means."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -17,7 +17,7 @@ def save_run_config(run_dir: str | Path, config: dict, seed: int) -> None:
 def save_latent_csvs(model, checkpoint_path: str | Path, soft_targets, metadata: pd.DataFrame, out_dir: str | Path, prefix: str, device: torch.device) -> None:
     state = torch.load(checkpoint_path, map_location=device)
     model.load_state_dict(state)
-    latents = extract_latents(model, [tensor.to(device) for tensor in soft_targets], sample=False)
+    latents = extract_latents(model, [tensor.to(device) for tensor in soft_targets])
     for space, array in latents.items():
         if array is None:
             continue

@@ -1,42 +1,19 @@
-# Nested-CV execution settings. All search runs are intentionally fixed at 100 epochs.
+# Nested CV uses the same model, optimizer and final loss weights as full-data training.
 base_config: configs/default.yaml
-
 paths:
-  cv_output_root: outputs/cv
-
+  cv_output_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/cv
 cv:
   outer_folds: 5
   inner_folds: 4
   split_seed: 0
   group_column: family
   clade_column: clade
-  fold_assignment_dir: outputs/cv/folds
-
+  fold_assignment_dir: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister/cv/folds
 cv_training:
   epochs: 100
-  # Record the held-out inner-fold objective at every epoch for the supplement curve.
   eval_every: 1
-  lr: 0.0005
+  lr: 0.001
   weight_decay: 0.0001
   grad_clip: 1.0
-  # Phase 1: run five seeds.  For phase 2, extend this to [0, ..., 9]
-  # and re-run with the same fixed folds; completed seeds are resumed, not repeated.
-  model_seeds: [0, 1, 2, 3, 4]
-  ablation_model_seeds: [0, 1, 2, 3, 4]
+  model_seeds: [0, 1, 2, 3]
   device: auto
-
-# KL is annealed exactly as in the baseline shape; only beta_kl_final is searchable.
-loss:
-  beta_kl_final: 0.01
-  beta_resid_scale: 1.75
-  beta_warmup_frac: 0.10
-  beta_anneal_end_frac: 0.50
-  dist_on_mu: true
-
-# Eta has no schedule in CV. This is the constant weight used on every epoch.
-cv_final:
-  eta_max: 1.0
-
-diagnostics:
-  active_unit_variance_threshold: 0.01
-  kl_activity_threshold: 0.01

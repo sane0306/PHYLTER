@@ -30,13 +30,12 @@ class ConfigResult:
         rows, knn_k = [], self.config.get("evaluation", {}).get("knn_k", self.config.get("knn_k", 10))
         for seed, group in self.eval.groupby("seed"):
             last = group.sort_values("epoch").iloc[-1]
-            rows.append({"experiment_name": self.experiment_name, "seed": int(seed), "last_epoch": last.get("epoch", np.nan),
-                         "last_recon": last.get("recon", np.nan), "last_recon_accuracy": last.get("recon_accuracy", np.nan),
-                         "last_rho_phylo": last.get("rho_phylo", np.nan), "last_rho_resid": last.get("rho_resid", np.nan),
-                         "last_rho_full": last.get("rho_full", np.nan), "last_knn_tree_phylo": last.get(f"knn_tree_k{knn_k}_phylo", np.nan),
-                         "last_knn_clade_phylo": last.get("knn_clade_phylo", np.nan), "last_knn_family_phylo": last.get("knn_family_phylo", np.nan),
-                         "last_hsic_phylo_resid": last.get("hsic_phylo_resid", np.nan), "last_hsic_sigma2_phylo": last.get("hsic_sigma2_phylo", np.nan),
-                         "last_hsic_sigma2_resid": last.get("hsic_sigma2_resid", np.nan)})
+            row = {"experiment_name": self.experiment_name, "seed": int(seed), "last_epoch": last.get("epoch", np.nan),
+                   "last_recon": last.get("recon", np.nan), "last_recon_accuracy": last.get("recon_accuracy", np.nan)}
+            for space in ("full", "phylo", "resid"):
+                row[f"last_rho_{space}"] = last.get(f"rho_{space}", np.nan)
+                row[f"last_knn_tree_{space}"] = last.get(f"knn_tree_k{knn_k}_{space}", np.nan)
+            rows.append(row)
         table = pd.DataFrame(rows); table.to_csv(self.exp_dir / "summary_table.csv", index=False)
         return table
 
@@ -45,7 +44,7 @@ class ConfigResult:
             return []
         output_dir, paths = ensure_dir(self.exp_dir / subdir), []
         for metric in metrics:
-            if metric not in frame.columns:
+            if metric not in frame.columns or frame[metric].isna().all():
                 continue
             plt.figure(figsize=(8, 5))
             for seed, group in frame.groupby("seed"):
@@ -56,11 +55,11 @@ class ConfigResult:
         return paths
 
     def plot_train_curves(self) -> list[Path]:
-        return self._plot(self.train, ["loss", "recon", "kl_phylo", "kl_resid", "dist_loss", "grad_norm", "beta_phylo", "beta_resid", "eta_dist", "lr"], "plots_train", "train")
+        return self._plot(self.train, ["loss", "recon", "kl_full", "kl_phylo", "kl_resid", "dist_loss", "beta_kl", "beta_phylo", "beta_resid", "eta_dist", "lr"], "plots_train", "train")
 
     def plot_eval_curves(self) -> list[Path]:
         knn_k = self.config.get("evaluation", {}).get("knn_k", self.config.get("knn_k", 10))
-        return self._plot(self.eval, ["recon", "recon_accuracy", "rho_phylo", "rho_resid", "rho_full", f"knn_tree_k{knn_k}_phylo", f"knn_tree_k{knn_k}_resid", f"knn_tree_k{knn_k}_full", "knn_clade_phylo", "knn_clade_resid", "knn_clade_full", "knn_family_phylo", "knn_family_resid", "knn_family_full", "hsic_phylo_resid"], "plots_eval", "eval")
+        return self._plot(self.eval, ["recon", "recon_accuracy", "rho_phylo", "rho_resid", "rho_full", f"knn_tree_k{knn_k}_phylo", f"knn_tree_k{knn_k}_resid", f"knn_tree_k{knn_k}_full"], "plots_eval", "eval")
 
 
 def combine_config_results(results: dict[str, ConfigResult], run_root: str | Path) -> pd.DataFrame:

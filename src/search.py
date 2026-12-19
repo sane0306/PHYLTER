@@ -1,4 +1,4 @@
-"""Stage-wise nested-CV search, manual decisions, outer evaluation, and ablation."""
+"""Stage-wise nested-CV search, manual decisions, and outer evaluation."""
 from __future__ import annotations
 
 import itertools
@@ -13,10 +13,9 @@ import numpy as np
 import pandas as pd
 import torch
 
-from .config import deep_update
-from .cv import FoldAssignment, load_fold_plan
+from .cv import load_fold_plan
 from .cv_train import evaluate_partition, train_cv_run
-from .diagnostics import summarize_seed_results
+from .metrics import summarize_seed_results
 from .seed import set_model_seed
 from .train import resolve_device
 from .utils import ensure_dir, load_json, save_json
@@ -88,8 +87,8 @@ def _stage_figures(summary: pd.DataFrame, output_dir: Path, stage_name: str) -> 
     figures: list[Path] = []
     if summary.empty:
         return figures
-    for metric in ["recon_mean", "rho_full_mean", "active_units_mean", "mean_kl_activity_mean"]:
-        if metric not in summary:
+    for metric in ["loss_mean", "recon_mean", "recon_accuracy_mean", "rho_full_mean", "rho_phylo_mean", "rho_resid_mean"]:
+        if metric not in summary or summary[metric].isna().all():
             continue
         plot = summary.copy(); labels = [f"{candidate}\nouter={fold}" for candidate, fold in zip(plot["candidate_id"], plot["outer_fold"])]
         plt.figure(figsize=(max(8, len(plot) * 0.35), 5))
@@ -105,7 +104,7 @@ def _learning_curve_figures(train_history: pd.DataFrame, validation_history: pd.
     paths: list[Path] = []
     if train_history.empty or validation_history.empty:
         return paths
-    for metric in ["loss", "recon", "kl_phylo", "kl_resid", "dist_loss"]:
+    for metric in ["loss", "recon", "kl_full", "kl_phylo", "kl_resid", "dist_loss"]:
         if metric not in train_history or metric not in validation_history:
             continue
         train_aggregate = train_history.groupby(["candidate_id", "epoch"])[metric].agg(["mean", "std", "count"]).reset_index()
@@ -131,7 +130,7 @@ def _seed_learning_curve_figures(train_history: pd.DataFrame, validation_history
     paths: list[Path] = []
     if train_history.empty or validation_history.empty:
         return paths
-    for metric in ["loss", "recon", "kl_phylo", "kl_resid", "dist_loss"]:
+    for metric in ["loss", "recon", "kl_full", "kl_phylo", "kl_resid", "dist_loss"]:
         if metric not in train_history or metric not in validation_history:
             continue
         train_summary = train_history.groupby(["seed", "epoch"], as_index=False)[metric].mean()
@@ -149,15 +148,32 @@ def _seed_learning_curve_figures(train_history: pd.DataFrame, validation_history
     return paths
 
 
-def _load_completed_inner_run(run_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+def _load_completed_inner_run(run_dir: Path, config: dict, variant: str, eta: float) -> tuple[pd.DataFrame, pd.DataFrame] | None:
     """Return a complete persisted inner-CV run, never accepting the old empty validation CSVs."""
     train_path, validation_path = run_dir / "train_history.csv", run_dir / "validation_history.csv"
-    if not (train_path.exists() and validation_path.exists()):
+    if not (train_path.exists() and validation_path.exists() and (run_dir / "final_model.pt").exists()):
         return None
     train_history, validation_history = pd.read_csv(train_path), pd.read_csv(validation_path)
     if train_history.empty or validation_history.empty or "epoch" not in validation_history:
         return None
+    _verify_cv_run_config(run_dir, config, variant, eta)
     return train_history, validation_history
+
+
+def _verify_cv_run_config(run_dir: Path, config: dict, variant: str, eta: float) -> None:
+    """Avoid reusing a run from a different candidate or selected model."""
+    path = run_dir / "run_config.json"
+    if not path.exists():
+        raise RuntimeError(f"Run configuration missing at {path}; rerun with --no-resume.")
+    saved = load_json(path)
+    if saved.get("variant") != variant or saved.get("effective_eta") != float(eta):
+        raise RuntimeError(f"Incompatible variant or eta at {run_dir}; use a new output root.")
+    for section in ("model", "loss"):
+        if saved.get(section) != config.get(section):
+            raise RuntimeError(f"Incompatible {section} at {run_dir}; use a new output root.")
+    for key in ("epochs", "lr", "weight_decay", "grad_clip"):
+        if saved["cv_training"][key] != config["cv_training"][key]:
+            raise RuntimeError(f"Incompatible cv_training.{key} at {run_dir}; use a new output root.")
 
 
 def run_stage(
@@ -171,7 +187,7 @@ def run_stage(
     resume: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Evaluate every candidate on fixed nested-CV folds, with no selection step."""
-    outer, inner = load_fold_plan(fold_dir)
+    outer, inner = load_fold_plan(fold_dir, bundle["leaf_names"])
     stage_dir = ensure_dir(Path(output_root) / stage_name)
     raw_rows, train_history_rows, validation_history_rows = [], [], []
     device = resolve_device(base["cv_training"]["device"])
@@ -191,7 +207,7 @@ def run_stage(
                 train_indices = np.flatnonzero((np.asarray(assignment.fold_by_taxon) >= 0) & (np.asarray(assignment.fold_by_taxon) != inner_fold))
                 for seed in config["cv_training"]["model_seeds"]:
                     run_dir = stage_dir / "runs" / candidate_id / f"outer{outer_fold}" / f"inner{inner_fold}" / f"seed{seed}"
-                    completed = _load_completed_inner_run(run_dir) if resume else None
+                    completed = _load_completed_inner_run(run_dir, config, variant, eta_max) if resume else None
                     if completed is None:
                         set_model_seed(int(seed))
                         model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
@@ -295,7 +311,7 @@ def run_stage(
     _learning_curve_figures(train_history, validation_history, stage_dir, stage_name)
     fold_plan_path = Path(fold_dir) / "fold_assignments.json"
     fold_plan_sha256 = hashlib.sha256(fold_plan_path.read_bytes()).hexdigest()
-    save_json(stage_dir / "stage_manifest.json", {"stage": stage_name, "variant": tuning["stages"][stage_name]["variant"], "n_candidates": len(candidates), "epochs": base["cv_training"]["epochs"], "outer_splits": outer.n_splits, "inner_splits": next(iter(inner.values())).n_splits, "model_seeds": list(base["cv_training"]["model_seeds"]), "fold_plan_sha256": fold_plan_sha256})
+    save_json(stage_dir / "stage_manifest.json", {"stage": stage_name, "variant": tuning["stages"][stage_name]["variant"], "n_candidates": len(candidates), "epochs": int(train_history["epoch"].max()), "outer_splits": outer.n_splits, "inner_splits": next(iter(inner.values())).n_splits, "model_seeds": sorted(int(seed) for seed in raw["seed"].unique()), "fold_plan_sha256": fold_plan_sha256})
     return raw, summary
 
 
@@ -314,7 +330,7 @@ def run_inner_learning_curves(
     outer-test taxa.  It is solely the reproducible source of the supplement's
     train/validation learning curves.
     """
-    outer, inner = load_fold_plan(fold_dir)
+    outer, inner = load_fold_plan(fold_dir, bundle["leaf_names"])
     directory = ensure_dir(Path(output_root) / "inner_learning_curves")
     device = resolve_device(base["cv_training"]["device"])
     train_rows, validation_rows, final_rows = [], [], []
@@ -329,7 +345,7 @@ def run_inner_learning_curves(
             train_indices = np.flatnonzero((fold_values >= 0) & (fold_values != inner_fold))
             for seed in config["cv_training"]["model_seeds"]:
                 run_dir = directory / f"outer{outer_fold}" / f"inner{inner_fold}" / f"seed{seed}"
-                completed = _load_completed_inner_run(run_dir) if resume else None
+                completed = _load_completed_inner_run(run_dir, config, variant, eta_max) if resume else None
                 if completed is None:
                     set_model_seed(int(seed))
                     model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
@@ -399,56 +415,41 @@ def run_outer_evaluation(
     resume: bool = True,
 ) -> pd.DataFrame:
     """Train only on each outer train partition, then use its outer test partition once."""
-    outer, _ = load_fold_plan(fold_dir); directory = ensure_dir(Path(output_root) / "outer_evaluation"); device = resolve_device(base["cv_training"]["device"])
-    rows = []
+    outer, _ = load_fold_plan(fold_dir, bundle["leaf_names"]); directory = ensure_dir(Path(output_root) / "outer_evaluation"); device = resolve_device(base["cv_training"]["device"])
+    rows, partition_rows = [], []
+    test_path = directory / "outer_test_all_runs.csv"
+    partition_path = directory / "outer_train_test_all_runs.csv"
     for outer_fold in range(outer.n_splits):
         config, eta_max = _final_config_for_outer(base, tuning, decisions, outer_fold)
         train_indices, test_indices = outer.fold_indices(outer_fold)
         for seed in config["cv_training"]["model_seeds"]:
-            prior = _prior_outer_result(directory / "outer_test_all_runs.csv", outer_fold, int(seed), "phylter") if resume else None
-            if prior is not None:
-                rows.append(prior)
-                continue
-            set_model_seed(int(seed)); model = build_variant("phylter", list(map(int, bundle["cardinals"])), config["model"]).to(device)
+            seed = int(seed)
             run_dir = directory / f"outer{outer_fold}" / f"seed{seed}"
-            train_cv_run(model, bundle, train_indices, test_indices, "phylter", config, eta_max, run_dir, device, persist=True, evaluate_during_training=False)
-            test = evaluate_partition(model, bundle, test_indices, "phylter", config["evaluation"], config["diagnostics"], device)
-            row = {"outer_fold": outer_fold, "seed": int(seed), "variant": "phylter", "eta_max": eta_max, **test}
-            pd.DataFrame([row]).to_csv(run_dir / "outer_test_metrics.csv", index=False)
-            rows.append(row)
-    frame = pd.DataFrame(rows); frame.to_csv(directory / "outer_test_all_runs.csv", index=False)
-    summarize_seed_results(frame, ["outer_fold", "variant", "eta_max"]).to_csv(directory / "outer_test_seed_summary.csv", index=False)
-    return frame
-
-
-def run_ablation(
-    bundle: dict,
-    base: dict[str, Any],
-    tuning: dict[str, Any],
-    fold_dir: str | Path,
-    output_root: str | Path,
-    decisions: dict[str, Any],
-    resume: bool = True,
-) -> pd.DataFrame:
-    """Compare the three specified variants using identical outer folds and model seeds."""
-    outer, _ = load_fold_plan(fold_dir); directory = ensure_dir(Path(output_root) / "ablation"); device = resolve_device(base["cv_training"]["device"])
-    rows = []
-    for outer_fold in range(outer.n_splits):
-        config, eta_max = _final_config_for_outer(base, tuning, decisions, outer_fold); train_indices, test_indices = outer.fold_indices(outer_fold)
-        variants = [("standard_vae", 0.0), ("split_vae", 0.0), ("phylter", eta_max)]
-        for variant, eta in variants:
-            for seed in config["cv_training"].get("ablation_model_seeds", config["cv_training"]["model_seeds"]):
-                prior = _prior_outer_result(directory / "outer_test_all_runs.csv", outer_fold, int(seed), variant) if resume else None
-                if prior is not None:
-                    rows.append(prior)
-                    continue
-                set_model_seed(int(seed)); model = build_variant(variant, list(map(int, bundle["cardinals"])), config["model"]).to(device)
-                run_dir = directory / variant / f"outer{outer_fold}" / f"seed{seed}"
-                train_cv_run(model, bundle, train_indices, test_indices, variant, config, eta, run_dir, device, persist=True, evaluate_during_training=False)
-                test = evaluate_partition(model, bundle, test_indices, variant, config["evaluation"], config["diagnostics"], device)
-                row = {"outer_fold": outer_fold, "seed": int(seed), "variant": variant, "eta_max": eta, **test}
-                pd.DataFrame([row]).to_csv(run_dir / "outer_test_metrics.csv", index=False)
-                rows.append(row)
-    frame = pd.DataFrame(rows); frame.to_csv(directory / "outer_test_all_runs.csv", index=False)
+            prior = _prior_outer_result(test_path, outer_fold, seed, "phylter") if resume else None
+            set_model_seed(seed)
+            model = build_variant("phylter", list(map(int, bundle["cardinals"])), config["model"]).to(device)
+            if prior is not None:
+                if float(prior["eta_max"]) != eta_max:
+                    raise RuntimeError("Prior outer result has a different eta; use a new output root.")
+                _verify_cv_run_config(run_dir, config, "phylter", eta_max)
+                model.load_state_dict(torch.load(run_dir / "final_model.pt", map_location=device, weights_only=True))
+            else:
+                train_cv_run(model, bundle, train_indices, test_indices, "phylter", config,
+                             eta_max, run_dir, device, persist=True, evaluate_during_training=False)
+            common = {"outer_fold": outer_fold, "seed": seed, "variant": "phylter", "eta_max": eta_max}
+            train = {**common, **evaluate_partition(model, bundle, train_indices, config["evaluation"], device)}
+            test = {**common, **evaluate_partition(model, bundle, test_indices, config["evaluation"], device)}
+            pd.DataFrame([train]).to_csv(run_dir / "outer_train_metrics.csv", index=False)
+            pd.DataFrame([test]).to_csv(run_dir / "outer_test_metrics.csv", index=False)
+            rows.append(test)
+            partition_rows.extend([{**train, "partition": "train"}, {**test, "partition": "test"}])
+            # Preserve completed outputs from an earlier seed batch while resuming.
+            for path, current in [(test_path, rows), (partition_path, partition_rows)]:
+                frame = pd.DataFrame(current)
+                if resume and path.exists():
+                    frame = pd.concat([pd.read_csv(path), frame], ignore_index=True)
+                keys = ["outer_fold", "seed", "variant"] + (["partition"] if "partition" in frame else [])
+                frame.drop_duplicates(keys, keep="last").to_csv(path, index=False)
+    frame = pd.DataFrame(rows)
     summarize_seed_results(frame, ["outer_fold", "variant", "eta_max"]).to_csv(directory / "outer_test_seed_summary.csv", index=False)
     return frame

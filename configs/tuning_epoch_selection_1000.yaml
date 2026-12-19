@@ -1,5 +1,0 @@
-# No candidate grid: all model and objective settings are already fixed.
-# This exists only because scripts/cv.py consistently accepts a tuning config.
-base_config: configs/cv_epoch_selection_1000.yaml
-
-stages: {}

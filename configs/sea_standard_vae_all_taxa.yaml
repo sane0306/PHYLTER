@@ -1,0 +1,13 @@
+# Capacity-matched Standard VAE control for the corrected SEA input.
+base_config: configs/sea_all_taxa.yaml
+experiment_name: standard_vae_final_all_taxa
+variant: standard_vae
+paths:
+  output_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/sea_standard_vae
+model:
+  phylo_dim: null
+loss:
+  eta_dist_start: 0.0
+  eta_dist_end: 0.0
+cv_final:
+  eta_max: 0.0

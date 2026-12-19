@@ -188,34 +188,38 @@ def figure_main(taxon_conditions: pd.DataFrame, output_dir: Path) -> None:
 
 
 def figure_taxon_pairs(taxon_conditions: pd.DataFrame, output_dir: Path, label_top: int) -> None:
-    """Fig. 2: taxon-specific change from complete to 70% missing data."""
+    """Compare taxa eligible at both the lowest and highest missingness targets."""
     available = sorted(taxon_conditions["missing_fraction"].unique())
-    if 0.0 not in available or 0.7 not in available:
-        raise ValueError("The taxon comparison figure requires both 0.0 and 0.7 missingness conditions.")
+    if len(available) < 2:
+        return
+    low, high = available[0], available[-1]
     pivot = taxon_conditions.pivot(index=["taxon", "clade", "family", "outer_fold"], columns="missing_fraction",
                                    values="normalized_attachment_point_error").reset_index()
-    pivot["delta_70_minus_0"] = pivot[0.7] - pivot[0.0]
+    pivot = pivot.dropna(subset=[low, high])
+    if pivot.empty:
+        return
+    pivot["delta_high_minus_low"] = pivot[high] - pivot[low]
     clades = sorted(pivot["clade"].unique())
     palette = {clade: plt.get_cmap("tab10")(index % 10) for index, clade in enumerate(clades)}
-    maximum = float(np.nanmax(pivot[[0.0, 0.7]].to_numpy())) * 1.06
+    maximum = float(np.nanmax(pivot[[low, high]].to_numpy())) * 1.06
     fig, ax = plt.subplots(figsize=(6.2, 6.0), constrained_layout=True)
     for clade, group in pivot.groupby("clade", sort=True):
-        ax.scatter(group[0.0], group[0.7], s=30, color=palette[clade], alpha=0.78, edgecolor="white", linewidth=0.35,
+        ax.scatter(group[low], group[high], s=30, color=palette[clade], alpha=0.78, edgecolor="white", linewidth=0.35,
                    label=clade.replace("_", " "))
     ax.plot([0, maximum], [0, maximum], linestyle="--", color="#4d5358", linewidth=1.1, zorder=0)
-    for _, row in pivot.nlargest(int(label_top), "delta_70_minus_0").iterrows():
-        ax.annotate(row["taxon"].replace("_", " "), (row[0.0], row[0.7]), xytext=(4, 3), textcoords="offset points", fontsize=7)
+    for _, row in pivot.nlargest(int(label_top), "delta_high_minus_low").iterrows():
+        ax.annotate(row["taxon"].replace("_", " "), (row[low], row[high]), xytext=(4, 3), textcoords="offset points", fontsize=7)
     ax.set(xlim=(0, maximum), ylim=(0, maximum), aspect="equal",
-           xlabel="Normalized attachment-point error at 0% missingness",
-           ylabel="Normalized attachment-point error at 70% missingness",
+           xlabel=f"Normalized attachment-point error at {low:.0%} missingness",
+           ylabel=f"Normalized attachment-point error at {high:.0%} missingness",
            title="Taxon-specific sensitivity to random abrasion")
-    ax.text(0.98, 0.03, "Above diagonal: worsened at 70% missingness", transform=ax.transAxes,
+    ax.text(0.98, 0.03, f"Above diagonal: worsened at {high:.0%} missingness", transform=ax.transAxes,
             ha="right", va="bottom", fontsize=8, color="#374151")
     ax.legend(title="Clade", frameon=False, bbox_to_anchor=(1.02, 1), loc="upper left", fontsize=7, title_fontsize=8)
     for suffix in ("png", "pdf"):
         fig.savefig(output_dir / f"figure_2_taxon_sensitivity.{suffix}", dpi=300, bbox_inches="tight")
     plt.close(fig)
-    pivot.to_csv(output_dir / "pseudo_fossil_taxon_0_vs_70.csv", index=False)
+    pivot.to_csv(output_dir / f"pseudo_fossil_taxon_{round(100 * low)}_vs_{round(100 * high)}.csv", index=False)
 
 
 def figure_clade_heatmap(taxon_conditions: pd.DataFrame, output_dir: Path) -> pd.DataFrame:
@@ -226,21 +230,22 @@ def figure_clade_heatmap(taxon_conditions: pd.DataFrame, output_dir: Path) -> pd
         mean_normalized_attachment_error=("normalized_attachment_point_error", "mean"),
         within_10pct_backbone_diameter=("normalized_attachment_point_error", lambda values: float((values <= 0.10).mean())),
     )
-    order = summary.loc[summary["missing_fraction"] == 0.0].sort_values("median_normalized_attachment_error")["clade"].tolist()
     fractions = sorted(summary["missing_fraction"].unique())
+    order = summary.sort_values(["missing_fraction", "median_normalized_attachment_error"])["clade"].drop_duplicates().tolist()
     matrix = summary.pivot(index="clade", columns="missing_fraction", values="median_normalized_attachment_error").reindex(index=order, columns=fractions)
-    counts = summary.groupby("clade")["n_taxa"].first().reindex(order)
+    counts = summary.pivot(index="clade", columns="missing_fraction", values="n_taxa").reindex(index=order, columns=fractions)
     fig, ax = plt.subplots(figsize=(6.8, max(3.4, 0.52 * len(order) + 1.4)), constrained_layout=True)
     image = ax.imshow(matrix.to_numpy(), aspect="auto", cmap="YlOrRd", interpolation="nearest")
     ax.set_xticks(range(len(fractions)), [f"{int(fraction * 100)}%" for fraction in fractions])
-    ax.set_yticks(range(len(order)), [f"{clade.replace('_', ' ')}  (n={counts[clade]})" for clade in order])
+    ax.set_yticks(range(len(order)), [clade.replace("_", " ") for clade in order])
     ax.set_xlabel("Artificial missingness")
     ax.set_title("Clade-level placement difficulty (median normalized error)")
     for row in range(len(order)):
         for column in range(len(fractions)):
             value = matrix.iloc[row, column]
             color = "white" if value > float(np.nanmedian(matrix.to_numpy())) else "#1f2937"
-            ax.text(column, row, f"{value:.3f}", ha="center", va="center", fontsize=8, color=color)
+            if np.isfinite(value):
+                ax.text(column, row, f"{value:.3f}\n(n={int(counts.iloc[row, column])})", ha="center", va="center", fontsize=8, color=color)
     colorbar = fig.colorbar(image, ax=ax, shrink=0.82)
     colorbar.set_label("Attachment-point error / outer-backbone diameter")
     for suffix in ("png", "pdf"):

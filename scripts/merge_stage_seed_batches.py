@@ -12,7 +12,7 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.diagnostics import summarize_seed_results
+from src.metrics import summarize_seed_results
 from src.search import _learning_curve_figures, _stage_figures
 from src.utils import ensure_dir, save_json
 

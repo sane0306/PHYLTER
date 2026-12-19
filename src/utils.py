@@ -69,8 +69,8 @@ def norm_name(value: str) -> str:
     return re.sub(r"_+", "_", value)
 
 
-def parse_state_set(value: object) -> Optional[set[int]]:
-    """Parse Notebook morphology coding, including polymorphic ``{01}`` values."""
+def parse_state_set(value: object, *, compact_parentheses: bool = True) -> Optional[set[int]]:
+    """Parse categorical states, including compact ``{01}`` and ``(13)`` notation."""
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return None
 
@@ -79,7 +79,12 @@ def parse_state_set(value: object) -> Optional[set[int]]:
     if text == "" or text in ["?", "-", "nan", "NaN"]:
         return None
 
-    if text.startswith("{") and text.endswith("}"):
+    if compact_parentheses and re.fullmatch(r"\d+\.0+", text):
+        return {int(text.split(".", 1)[0])}
+
+    is_braced = text.startswith("{") and text.endswith("}")
+    is_parenthesized = compact_parentheses and text.startswith("(") and text.endswith(")")
+    if is_braced or is_parenthesized:
         inside = text[1:-1].strip()
 
         if inside == "":

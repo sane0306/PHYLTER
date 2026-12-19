@@ -1,0 +1,43 @@
+# Locked, capacity-matched Standard VAE baseline for the final all-taxa refit.
+# It uses the same morphology, architecture, optimizer, epoch horizon, and
+# seeds as the PHYLTER refit, but has one eight-dimensional latent space and
+# no molecular-tree distance loss.
+base_config: configs/legacy_baseline.yaml
+
+experiment_name: standard_vae_final_all_taxa
+variant: standard_vae
+
+paths:
+  processed_bundle: data/processed/reeder2015_all_taxa_processed_v1.pkl
+  output_root: outputs/final_standard_vae_all_taxa
+
+preprocess:
+  data_version: reeder2015_all_taxa_processed_v1
+  extant_only: false
+  allow_morphology_only_taxa: true
+
+model:
+  # Match PHYLTER's total decoder-input capacity; the VAE has no latent partition.
+  latent_dim: 8
+  phylo_dim: null
+  d_embed: 8
+  hidden_dim: 128
+  decoder_hidden_dim: 96
+
+training:
+  epochs: 100
+  eval_every: 1
+  lr: 0.001
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  model_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  device: auto
+
+loss:
+  beta_kl_final: 0.01
+  beta_warmup_frac: 0.10
+  beta_anneal_end_frac: 0.50
+  eta_dist_start: 0.0
+  eta_dist_end: 0.0
+  dist_warmup_frac: 0.0
+  dist_anneal_end_frac: 0.0

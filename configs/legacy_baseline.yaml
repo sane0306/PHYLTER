@@ -1,0 +1,49 @@
+experiment_name: phylter_baseline
+
+paths:
+  morphology: data/raw/Reeder2015_morphology_with_taxonomy_by_species.xlsx
+  tree: data/raw/create_ReederZheng_Tree.newick
+  processed_bundle: data/processed/reeder2015_species_processed_v1.pkl
+  output_root: outputs
+
+preprocess:
+  compact_parentheses: false  # Preserve the previous archived state vocabulary.
+  data_version: reeder2015_species_processed_v1
+  taxon_col: Taxon
+  extant_col: Extant/Extinct
+  lowfamily_col: Low_Family
+  clade_col: Clade
+  family_col: Family
+  trait_regex: '^Mor\.(\d+)$'
+  extant_only: true
+
+model:
+  latent_dim: 8
+  phylo_dim: 6
+  d_embed: 16
+  hidden_dim: 128
+  decoder_hidden_dim: 96
+
+training:
+  epochs: 200
+  eval_every: 1
+  lr: 0.0005
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  model_seeds: [0, 1, 2]
+  split_seed: null
+  device: auto
+
+loss:
+  beta_kl_final: 0.01
+  beta_phylo_final: 0.01
+  beta_resid_final: 0.0175
+  beta_warmup_frac: 0.10
+  beta_anneal_end_frac: 0.50
+  eta_dist_start: 0.50
+  eta_dist_end: 0.60
+  dist_warmup_frac: 0.00
+  dist_anneal_end_frac: 0.10
+
+evaluation:
+  knn_k: 10

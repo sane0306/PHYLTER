@@ -3,7 +3,7 @@
 base_config: configs/cv.yaml
 
 paths:
-  cv_output_root: outputs/cv_latent_partition_seed_batch_0_2
+  cv_output_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/cv_latent_partition_seed_batch_0_2
 
 cv_training:
   model_seeds: [0, 1, 2]

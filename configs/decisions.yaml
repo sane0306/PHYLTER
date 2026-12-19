@@ -1,5 +1,5 @@
-# Researcher decisions only. Fill each outer fold after reviewing that fold's
-# inner-CV summaries. Do not use any outer-test result to populate this file.
+# Manuscript-wide selected refit settings; the new KL pair and eta=6 await rerun validation.
+# The completed archived outer evaluation used eta=1.
 outer_folds:
   '0':
     stage1a_architecture:
@@ -12,7 +12,11 @@ outer_folds:
       model.latent_dim: 8
     stage3_latent_partition:
       model.phylo_dim: 6
-
+    stage4_independent_kl:
+      loss.beta_phylo_final: 0.0003
+      loss.beta_resid_final: 0.001
+    stage5_eta_max:
+      cv_final.eta_max: 6.0
   '1':
     stage1a_architecture:
       model.hidden_dim: 128
@@ -24,7 +28,11 @@ outer_folds:
       model.latent_dim: 8
     stage3_latent_partition:
       model.phylo_dim: 6
-
+    stage4_independent_kl:
+      loss.beta_phylo_final: 0.0003
+      loss.beta_resid_final: 0.001
+    stage5_eta_max:
+      cv_final.eta_max: 6.0
   '2':
     stage1a_architecture:
       model.hidden_dim: 128
@@ -36,7 +44,11 @@ outer_folds:
       model.latent_dim: 8
     stage3_latent_partition:
       model.phylo_dim: 6
-
+    stage4_independent_kl:
+      loss.beta_phylo_final: 0.0003
+      loss.beta_resid_final: 0.001
+    stage5_eta_max:
+      cv_final.eta_max: 6.0
   '3':
     stage1a_architecture:
       model.hidden_dim: 128
@@ -48,7 +60,11 @@ outer_folds:
       model.latent_dim: 8
     stage3_latent_partition:
       model.phylo_dim: 6
-
+    stage4_independent_kl:
+      loss.beta_phylo_final: 0.0003
+      loss.beta_resid_final: 0.001
+    stage5_eta_max:
+      cv_final.eta_max: 6.0
   '4':
     stage1a_architecture:
       model.hidden_dim: 128
@@ -60,3 +76,8 @@ outer_folds:
       model.latent_dim: 8
     stage3_latent_partition:
       model.phylo_dim: 6
+    stage4_independent_kl:
+      loss.beta_phylo_final: 0.0003
+      loss.beta_resid_final: 0.001
+    stage5_eta_max:
+      cv_final.eta_max: 6.0

@@ -11,13 +11,13 @@ from .utils import parse_state_set
 
 
 def remap_columns_to_dense_int(
-    morphology: pd.DataFrame,
+    morphology: pd.DataFrame, *, compact_parentheses: bool = True,
 ) -> tuple[pd.DataFrame, list[int], list[dict[int, int]], list[dict[int, int]]]:
     columns, cardinals, forward_maps, reverse_maps = [], [], [], []
     for column in morphology.columns:
         atoms: set[int] = set()
         for value in morphology[column].values:
-            states = parse_state_set(value)
+            states = parse_state_set(value, compact_parentheses=compact_parentheses)
             if states is not None:
                 atoms |= states
         ordered = sorted(atoms)
@@ -27,14 +27,15 @@ def remap_columns_to_dense_int(
             continue
         forward = {old: index for index, old in enumerate(ordered)}
         reverse = {index: old for old, index in forward.items()}
-        representative = [np.nan if (states := parse_state_set(value)) is None else float(forward[min(states)]) for value in morphology[column].values]
+        representative = [np.nan if (states := parse_state_set(value, compact_parentheses=compact_parentheses)) is None else float(forward[min(states)]) for value in morphology[column].values]
         columns.append(pd.Series(representative, index=morphology.index, name=column, dtype="float64"))
         cardinals.append(len(ordered)); forward_maps.append(forward); reverse_maps.append(reverse)
     return pd.concat(columns, axis=1), cardinals, forward_maps, reverse_maps
 
 
 def tensors_for_training_from_S(
-    morphology: pd.DataFrame, forward_maps: list[dict[int, int]], device: Optional[torch.device] = None
+    morphology: pd.DataFrame, forward_maps: list[dict[int, int]], device: Optional[torch.device] = None,
+    *, compact_parentheses: bool = True,
 ) -> tuple[torch.Tensor, torch.Tensor, list[torch.Tensor]]:
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
     n_taxa, n_traits = morphology.shape
@@ -45,7 +46,7 @@ def tensors_for_training_from_S(
         mapping, cardinality = forward_maps[trait_index], len(forward_maps[trait_index])
         target = torch.zeros((n_taxa, cardinality), dtype=torch.float32, device=device)
         for taxon_index, value in enumerate(morphology[column].values):
-            states = parse_state_set(value)
+            states = parse_state_set(value, compact_parentheses=compact_parentheses)
             if states is None or cardinality == 0:
                 continue
             mask[taxon_index, trait_index] = True

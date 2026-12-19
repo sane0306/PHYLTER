@@ -14,6 +14,8 @@ from Bio import Phylo
 
 from .dataset import remap_columns_to_dense_int, tensors_for_training_from_S
 from .utils import norm_name
+from .morphology import read_morphology_matrix
+from .teacher_tree import validate_matrix_tree_topology
 
 
 def build_species_morphology(
@@ -41,7 +43,11 @@ def build_species_morphology(
     if not numbered_columns:
         raise ValueError(f"No morphological character columns matched {trait_regex}")
     trait_cols = [column for _, column in sorted(numbered_columns)]
+    if df[taxon_col].isna().any():
+        raise ValueError("The morphology table contains missing taxon names.")
     taxon_norm = df[taxon_col].astype(str).str.strip().map(norm_name)
+    if taxon_norm.eq("").any():
+        raise ValueError("The morphology table contains empty taxon names.")
     duplicates = taxon_norm[taxon_norm.duplicated(keep=False)]
     if len(duplicates) > 0:
         raise ValueError("Species-level morphology table contains duplicated taxa.")
@@ -60,7 +66,11 @@ def check_species_tree_matching(morphology: pd.DataFrame, tree: Any) -> dict[str
     """Return the same matching sets used by L20's pre-training sanity check."""
     morph_taxa = list(morphology.index)
     tips_raw = [tip.name for tip in tree.get_terminals()]
+    if any(tip is None or not str(tip).strip() for tip in tips_raw):
+        raise ValueError("The molecular tree contains an unnamed terminal.")
     tips_norm = [norm_name(tip) for tip in tips_raw]
+    if len(set(tips_norm)) != len(tips_norm):
+        raise ValueError("The molecular tree contains duplicate normalized terminal names.")
     return {
         "matched": sorted(set(morph_taxa) & set(tips_norm)),
         "morphology_only": sorted(set(morph_taxa) - set(tips_norm)),
@@ -107,9 +117,10 @@ def preprocess_to_bundle(
 ) -> tuple[dict[str, Any], pd.DataFrame, pd.DataFrame]:
     """Create the serialized L20 processed bundle and its two metadata tables."""
     morphology_path, tree_path = Path(morphology_path), Path(tree_path)
-    df = pd.read_excel(morphology_path)
+    df = read_morphology_matrix(morphology_path, config)
     with tree_path.open(encoding="utf-8") as handle:
         tree = Phylo.read(StringIO(handle.read()), "newick")
+    validate_matrix_tree_topology(tree, df, config)
     morphology, metadata = build_species_morphology(
         df, taxon_col=config["taxon_col"], extant_col=config["extant_col"],
         trait_regex=config["trait_regex"], extant_only=config.get("extant_only", True),
@@ -141,8 +152,11 @@ def preprocess_to_bundle(
         leaf_names = list(tree_leaf_names) + morphology_only
     else:
         leaf_names = list(tree_leaf_names)
-    _, cardinals, fwd_maps, rev_maps = remap_columns_to_dense_int(leaves)
-    hard, ymask, soft = tensors_for_training_from_S(leaves, fwd_maps, device=torch.device("cpu"))
+    compact_parentheses = config.get("compact_parentheses", True)
+    _, cardinals, fwd_maps, rev_maps = remap_columns_to_dense_int(leaves, compact_parentheses=compact_parentheses)
+    hard, ymask, soft = tensors_for_training_from_S(
+        leaves, fwd_maps, device=torch.device("cpu"), compact_parentheses=compact_parentheses,
+    )
     full, leaf_idx, _, scale = patristic_distance(tree, list(tree_leaf_names))
     tree_leaf = full[leaf_idx][:, leaf_idx].clone()
     def labels(column: str) -> pd.Series:

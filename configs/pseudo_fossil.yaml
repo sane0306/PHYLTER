@@ -1,49 +1,15 @@
-# Conservative pseudo-fossil placement using the archived outer-fold PHYLTER models.
-# This deliberately uses a dedicated fold directory so it never overwrites outputs/cv/folds.
+# Simulated fossils from the eta=6 held-out models.
 base_config: configs/cv.yaml
-
-paths:
-  processed_bundle: data/processed/reeder2015_species_processed_v1.pkl
-
-model:
-  # Values used immediately before outer-evaluate in PHYLTER_Abrasion (2).ipynb.
-  latent_dim: 8
-  phylo_dim: 6
-  d_embed: 8
-  hidden_dim: 128
-  decoder_hidden_dim: 96
-  dropout: 0.0
-  dropout_embed: 0.0
-
-cv:
-  outer_folds: 5
-  inner_folds: 4
-  split_seed: 0
-
-cv_training:
-  device: auto
-
 pseudo_fossil:
-  # Unzip outer_evaluation-20260825T045217Z-1-001.zip under outputs/cv/.
-  checkpoint_root: outputs/cv/outer_evaluation
-  historical_metrics: outputs/cv/outer_evaluation/outer_test_all_runs.csv
-  # Recreated folds live separately until their archived metrics have been verified.
-  fold_assignment_dir: outputs/pseudo_fossil/folds_recreated
-  # Compatibility rule needed to reconstruct the historical outer evaluation.
-  # The original notebook's fold table counted Lacertoidea within Scincoidea.
-  # This affects fold balancing only; it does not change the biological labels.
-  fold_clade_aliases:
-    lacertoidea: scincoidea
-  output_root: outputs/pseudo_fossil
+  checkpoint_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/cv/outer_evaluation
+  historical_metrics: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/cv/outer_evaluation/outer_test_all_runs.csv
+  fold_assignment_dir: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister/cv/folds
+  require_existing_fold_plan: true
+  output_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/pseudo_fossil
   model_seeds: [0, 1, 2, 3]
   verification_tolerance: 0.00001
-  # These are descriptive clade-label diagnostics only.  The historical archive
-  # used the legacy Lacertoidea→Scincoidea label convention, whereas the current
-  # bundle preserves Lacertoidea.  They are not used by calibration or placement.
-  verification_ignored_metrics:
-    - knn_clade_full
-    - knn_clade_phylo
-    - knn_clade_resid
-  missing_fractions: [0.1, 0.2, 0.3, 0.5]
+  include_unmasked_baseline: true
+  missingness_mode: total
+  missing_fractions: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
   mask_replicates: 10
   mask_seed: 20260825

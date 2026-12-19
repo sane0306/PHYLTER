@@ -1,0 +1,16 @@
+# Representative model seeds from the supplied visualization notebooks.
+# Change these together after selecting representative seeds for the final refit.
+rea:
+  phylter_config: configs/final_all_taxa.yaml
+  vae_config: configs/final_standard_vae_all_taxa.yaml
+  representative_seed: 4
+  umap_standardization: all
+  mosasauria: [adriosaurus_suessi, pontosaurus, aigialosaurus_dalmaticus, clidastes, platecarpus, plotosaurus, tylosaurus]
+  polyglyphanodontia: [gobinatus_arenosus, adamisaurus_magnidentatus, gilmoreteius, polyglyphanodon_sternberg]
+sea:
+  phylter_config: configs/sea_all_taxa.yaml
+  vae_config: configs/sea_standard_vae_all_taxa.yaml
+  representative_seed: 5
+  umap_standardization: extant
+  mosasauria: [adriosaurus_suessi, dolichosaurus_longicollis, pontosaurus, tetrapodophis_amplectus, aigialosaurus, tethysaurus, yaguarasaurus]
+  polyglyphanodontia: [gobinatus_arenosus, gilmoreteius_chulsanensis, polyglyphanodon_sternbergi]

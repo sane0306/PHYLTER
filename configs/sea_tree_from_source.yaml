@@ -1,0 +1,23 @@
+# Reproduce the attached SEA teacher-tree construction from the 4,169-tip source.
+# This tree has different branch lengths from the archived SEA training tree.
+base_config: configs/sea_all_taxa.yaml
+paths:
+  reference_tree: data/raw/Zhena,2016_Tree_Ape_S3.newick
+  tree: data/interim/Simoes2026_extant_teacher_tree_ZhengWiens2016_corrected.newick
+  processed_bundle: data/processed/simoes2026_corrected_reference_all_taxa_v1.pkl
+  output_root: outputs/paper_beta_z0.0003_beta_y0.001_eta6_serpentes_sister_methods/sea_corrected_reference
+preprocess:
+  data_version: simoes2026_corrected_reference_all_taxa_v1
+teacher_tree:
+  genus_policy: attach_mrca
+  strict_status: true
+  expected_extant_taxa: 95
+  expected_reference_tips: 4169
+  tip_order_file: null
+  format_branch_length: "%1.5f"
+  ladderize: true
+  audit_dir: data/interim/sea_timetree_audit
+  taxon_aliases:
+    Rhinophis_melanogaster: Uropeltis_melanogaster
+  sister_groups:
+    - [Lanthanotus_borneensis, Trioceros_jacksonii, Rena_humilis]

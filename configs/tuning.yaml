@@ -1,62 +1,51 @@
-# The stages must be run in order. No automatic parameter selection is performed.
-base_config: configs/cv.yaml
-
+# Sequential inner-CV searches. Final eta=6 is recorded in decisions.yaml.
+# KL sensitivity was evaluated at eta=1, before the eta=1--10 comparison.
 stages:
   stage1a_architecture:
     variant: standard_vae
     fixed:
       model.latent_dim: 8
-      loss.beta_kl_final: 0.01
-      cv_final.eta_max: 0.6
+      cv_final.eta_max: 0.0
       cv_training.lr: 0.0003
       cv_training.weight_decay: 0.0001
+      cv_training.model_seeds: [0]
     grid:
-      model.hidden_dim: [128]
-      model.d_embed: [4, 8]
-
+      model.hidden_dim: [32, 64, 128]
+      model.d_embed: [4, 8, 16]
   stage1b_optimizer:
     variant: standard_vae
     fixed:
       model.latent_dim: 8
-      loss.beta_kl_final: 0.01
-      cv_final.eta_max: 0.6
+      cv_final.eta_max: 0.0
+      cv_training.model_seeds: [0, 1, 2]
     grid:
-      cv_training.lr: [0.003]
-      cv_training.weight_decay: [0.0001]
-
+      cv_training.lr: [0.0001, 0.0003, 0.001]
+      cv_training.weight_decay: [0.00001, 0.0001, 0.001]
   stage2_total_latent_dimension:
-    # Capacity is chosen before a phylo/residual allocation exists.
     variant: standard_vae
     fixed:
       cv_final.eta_max: 0.0
+      cv_training.model_seeds: [0, 1, 2]
     grid:
       model.latent_dim: [4, 8, 12, 16]
-
   stage3_latent_partition:
-    variant: split_vae
+    variant: phylter
     fixed:
-      cv_final.eta_max: 0.0
-    # Invalid allocations are skipped. Edit candidates after selecting Stage 2 if useful.
+      cv_final.eta_max: 6.0
+      cv_training.model_seeds: [0, 1, 2]
     grid:
-      model.phylo_dim: [5]
-
-  stage4_beta_max:
-    variant: split_vae
+      model.phylo_dim: [4, 5, 6, 7]
+  stage4_independent_kl:
+    variant: phylter
     fixed:
-      cv_final.eta_max: 0.0
+      cv_final.eta_max: 1.0
+      cv_training.model_seeds: [0, 1, 2, 3, 4]
     grid:
-      loss.beta_kl_final: [0.001, 0.003, 0.01, 0.03, 0.1]
-
-  stage4b_independent_kl:
-    variant: split_vae
-    fixed:
-      cv_final.eta_max: 0.0
-    grid:
-      loss.beta_phylo_final: [0.001, 0.003, 0.01]
-      loss.beta_resid_final: [0.001, 0.003, 0.01]
-
+      loss.beta_phylo_final: [0.0001, 0.0003, 0.001, 0.003, 0.01]
+      loss.beta_resid_final: [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1]
   stage5_eta_max:
     variant: phylter
-    fixed: {}
+    fixed:
+      cv_training.model_seeds: [0, 1, 2]
     grid:
-      cv_final.eta_max: [1.0, 2.0, 3.0, 4.0, 5.0]
+      cv_final.eta_max: [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]

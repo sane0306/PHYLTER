@@ -1,0 +1,63 @@
+# Conservative pseudo-fossil placement using the archived outer-fold PHYLTER models.
+# This deliberately uses a dedicated fold directory so it never overwrites outputs/cv/folds.
+base_config: configs/cv.yaml
+
+loss:
+  beta_phylo_final: 0.001
+  beta_resid_final: 0.01
+  eta_dist_start: 1.0
+  eta_dist_end: 1.0
+cv_final:
+  eta_max: 1.0
+
+preprocess:
+  compact_parentheses: false
+  require_all_extant_tree_tips: false
+  sister_clades: null
+  data_version: reeder2015_species_processed_v1
+
+paths:
+  tree: data/raw/create_ReederZheng_Tree.newick
+  processed_bundle: data/processed/reeder2015_species_processed_v1.pkl
+
+model:
+  # Values used immediately before outer-evaluate in PHYLTER_Abrasion (2).ipynb.
+  latent_dim: 8
+  phylo_dim: 6
+  d_embed: 8
+  hidden_dim: 128
+  decoder_hidden_dim: 96
+
+cv:
+  outer_folds: 5
+  inner_folds: 4
+  split_seed: 0
+
+cv_training:
+  device: auto
+
+pseudo_fossil:
+  # Unzip outer_evaluation-20260825T045217Z-1-001.zip under outputs/cv/.
+  checkpoint_root: outputs/cv/outer_evaluation
+  historical_metrics: outputs/cv/outer_evaluation/outer_test_all_runs.csv
+  # Recreated folds live separately until their archived metrics have been verified.
+  fold_assignment_dir: outputs/pseudo_fossil/folds_recreated
+  # Compatibility rule needed to reconstruct the historical outer evaluation.
+  # The original notebook's fold table counted Lacertoidea within Scincoidea.
+  # This affects fold balancing only; it does not change the biological labels.
+  fold_clade_aliases:
+    lacertoidea: scincoidea
+  output_root: outputs/pseudo_fossil
+  model_seeds: [0, 1, 2, 3]
+  verification_tolerance: 0.00001
+  # Compare archived checkpoints using the unchanged reconstruction loss and SRC.
+  # Accuracy averaging and focal-taxon exclusion have since been corrected.
+  verification_ignored_metrics:
+    - recon_accuracy
+    - knn_tree_k10_full
+    - knn_tree_k10_phylo
+    - knn_tree_k10_resid
+  missingness_mode: additional_observed
+  missing_fractions: [0.1, 0.2, 0.3, 0.5]
+  mask_replicates: 10
+  mask_seed: 20260825

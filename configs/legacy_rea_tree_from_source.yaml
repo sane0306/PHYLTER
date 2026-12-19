@@ -1,0 +1,27 @@
+# Reproduce the historical REA Notebook tree and character vocabulary.
+base_config: configs/legacy_baseline.yaml
+paths:
+  reference_tree: data/raw/Zheng and Wiens, 2016 newick_format.txt
+  tree: data/raw/create_ReederZheng_Tree.newick
+preprocess:
+  sheet_name: 0
+  compact_parentheses: false
+teacher_tree:
+  genus_policy: collapse_monophyletic
+  genus_column: Genus
+  expected_extant_taxa: 141
+  expected_reference_tips: 4172
+  audit_dir: data/interim/rea_historical_teacher_tree
+  taxon_aliases:
+    Chalarodon_madagascariens: Chalarodon_madagascariensis
+    Leptotyphlops_dulcis: Rena_dulcis
+  mrca_overrides:
+    Platysaurus_imperator:
+      species:
+      - Platysaurus_mitchelli
+      - Platysaurus_minor
+      - Platysaurus_monotropis
+      - Platysaurus_intermedius
+      - Platysaurus_capensis
+      - Platysaurus_broadleyi
+      proxy_species: Platysaurus_intermedius
