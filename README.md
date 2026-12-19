@@ -17,7 +17,7 @@ Alternatively, install `pip install -r requirements.txt` in an existing Python e
 
 The REA and SEA workflows take the previously corrected 4,172-tip molecular reference as an input. Its Toxicofera relationship is `((Anguimorpha, Iguania), Serpentes)` and its branch lengths are those of the original Zheng & Wiens reference. The topology adjustment was performed separately from PHYLTER. Teacher-tree preparation matches taxa, applies the dataset-specific MRCA rules, prunes the tree and validates the supplied clade relationship.
 
-Place the following inputs in `data/raw/`:
+The repository includes the following three input files in `data/raw/`. They are available immediately after cloning the private repository:
 
 ```text
 Zheng_Wiens_2016_SerpentesSister.newick
@@ -57,7 +57,7 @@ Edit `configs/custom_data.yaml` to specify a CSV, TSV or Excel morphology matrix
 python scripts/preprocess.py --config configs/custom_data.yaml
 ```
 
-Processed bundles preserve tree-tip order, dense character-state vocabulary, missingness masks, uniform polymorphic targets and mean-scaled patristic distances. Compact `(13)` in REA is encoded as states 1 and 3, with probability 0.5 for each. Legacy configurations retain the archived state interpretation to load historical models. Raw and generated datasets are excluded from Git.
+Processed bundles preserve tree-tip order, dense character-state vocabulary, missingness masks, uniform polymorphic targets and mean-scaled patristic distances. Compact `(13)` in REA is encoded as states 1 and 3, with probability 0.5 for each. Legacy configurations retain the archived state interpretation to load historical models. The three listed raw inputs are tracked in Git. Other raw files and all generated datasets are excluded from Git.
 
 ## Train
 
@@ -375,7 +375,7 @@ Excel. Main Fig. 4's hand-assembled panels are retained as authored artwork.
 ```text
 PHYLTER/
 ├── configs/       # baseline, tuning, and CV settings
-├── data/          # raw, interim, and processed data (not tracked)
+├── data/          # tracked paper inputs and local generated datasets
 ├── experiments/   # CV, model comparisons, pseudo-fossils and latent analyses
 ├── figures/       # paper figure-generation scripts
 ├── notebooks/     # analysis/figure consumers of src
@@ -383,3 +383,65 @@ PHYLTER/
 ├── scripts/       # command-line workflow entry points
 └── src/           # preprocessing, model, losses, metrics, training, export
 ```
+
+## Local notebooks for collaborators
+
+Clone the repository after accepting the GitHub collaborator invitation:
+
+```bash
+git clone https://github.com/sane0306/PHYLTER.git
+cd PHYLTER
+conda env create -f environment.yml
+conda activate phylter
+python -m pip install jupyterlab ipykernel
+python -m ipykernel install --user --name phylter --display-name "Python (PHYLTER)"
+jupyter lab
+```
+
+Alternatively, create a Python 3.10–3.12 virtual environment and install
+`requirements.txt`, `jupyterlab` and `ipykernel` with pip. Select the PHYLTER
+kernel in JupyterLab. The three paper input files are included in `data/raw/`.
+The two teacher trees are regenerated from the corrected reference and the
+morphology matrices during preprocessing.
+
+Open the notebooks under `notebooks/local/`:
+
+1. `02_Final_training.ipynb` — both complete matrices, PHYLTER and Standard VAE,
+   saved checkpoints, latent coordinates, reconstruction accuracy, Spearman
+   correlation and tree k-NN preservation.
+2. `01_Cross_validation.ipynb` — independent REA extant-only family-blocked CV,
+   optional inner tuning, and the VAE and Random tree controls.
+3. `03_Analysis_and_figures.ipynb` — consumes saved results to perform the
+   simulated-fossil analysis, latent and traversal analyses, and implemented
+   manuscript figures. Set `RUN_FIGURE_2 = True` after the CV workflow has
+   finished if running in smoke mode.
+
+The initial `MODE = "smoke"` tests the real datasets with one epoch and one
+model seed. The CV test uses two randomized trees. Change `MODE` to `"paper"`
+inside each notebook to run the selected manuscript settings. Paper mode uses
+100 epochs, ten final-training seeds and twenty randomized tree replicates.
+All generated input bundles, configs, models, tables and plots are isolated
+under `outputs/local_notebooks/`, with separate directories for smoke and
+paper mode. Use the same mode in all three notebooks when sharing results.
+
+The submitted morphology workbooks are stored under their canonical filenames.
+The submitted corrected reference is stored as
+`Zheng_Wiens_2016_SerpentesSister.newick`. The generated REA and SEA teachers
+were checked against `REA_teacher_tree.newick` and `SEA_teacher_tree.newick`
+from the submission Source Data, respectively, and both matched byte for byte.
+
+To regenerate the local notebooks after changing workflow cells, run
+`python scripts/build_local_notebooks.py` with `nbformat` installed.
+
+## Colab notebooks
+
+Use `notebooks/colab/02_Final_training.ipynb` first to test all-taxa training.
+`01_Cross_validation.ipynb` independently runs REA cross-validation and model
+comparisons. `03_Analysis_and_figures.ipynb` consumes the saved results.
+All three embed the same source snapshot and use the corrected reference tree
+and existing morphology workbooks in Google Drive. Select `smoke` to test one
+epoch and one model seed, or `paper` to reproduce the manuscript settings.
+Outputs are isolated under `Test_PHYLTER/outputs/<mode>`. Run all notebooks with
+the same mode and source snapshot when sharing results. No GitHub token is
+required. To regenerate the notebooks after changing source code, run
+`python scripts/build_colab_notebooks.py` with `nbformat` installed.

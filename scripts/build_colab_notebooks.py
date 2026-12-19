@@ -45,7 +45,7 @@ def bootstrap(archive: bytes):
     digest = hashlib.sha256(archive).hexdigest()
     return [md('''
         ## 1. Setup
-        This notebook embeds the same local PHYLTER code snapshot as the other two notebooks. The archive contains only source files and experiment settings. Select a GPU runtime in Colab if available. The setup installs dependencies and mounts Google Drive. It does not need a GitHub token.
+        This notebook embeds the same local PHYLTER code snapshot as the other two notebooks. The archive contains only source files and experiment settings. Select a GPU runtime in Colab if available. The setup installs dependencies and mounts Google Drive. It does not need a GitHub token. If the notebook reports a package version change, restart the session and rerun this setup cell before continuing.
     '''), code(f'''\
 import base64
 import hashlib
@@ -54,6 +54,7 @@ import os
 import subprocess
 import sys
 import zipfile
+from importlib.metadata import version
 from pathlib import Path
 
 SNAPSHOT_ID = "{digest}"
@@ -66,7 +67,20 @@ with zipfile.ZipFile(io.BytesIO(ARCHIVE)) as archive:
 os.chdir(PROJECT_ROOT)
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", str(PROJECT_ROOT / "requirements.txt")], check=True)
+# Colab already supplies compatible NumPy, pandas and PyTorch builds.
+# Avoid downgrading NumPy in the running kernel, including on Python 3.13.
+requirements = (PROJECT_ROOT / "requirements.txt").read_text().splitlines()
+colab_requirements = PROJECT_ROOT / "requirements-colab.txt"
+colab_requirements.write_text("\\n".join(
+    [line for line in requirements if not line.startswith("numpy")] +
+    ["numpy>=2.1,<3" if sys.version_info >= (3, 13) else "numpy>=1.24,<3"]
+) + "\\n")
+loaded_numpy = sys.modules.get("numpy")
+loaded_version = getattr(loaded_numpy, "__version__", None)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", str(colab_requirements)], check=True)
+if loaded_version is not None and loaded_version != version("numpy"):
+    raise RuntimeError("NumPy changed during setup. Restart the Colab session, then rerun this cell.")
+subprocess.run([sys.executable, "-c", "import numpy, pandas, scipy, torch; print('NumPy:', numpy.__version__)"], check=True)
 from google.colab import drive
 drive.mount("/content/drive")
 print("PHYLTER source snapshot:", SNAPSHOT_ID[:12])
@@ -97,11 +111,12 @@ def paths_cell():
     ''')]
 
 
-def training(archive):
+def training(archive, *, setup=None):
+    setup = [*bootstrap(archive), *paths_cell()] if setup is None else setup
     cells = [md('''
         # PHYLTER — final all-taxa training (Colab)
         Run this notebook first to check training on the complete REA (192 taxa, including 51 fossils) and SEA (166 taxa, including 71 fossils) matrices. Both PHYLTER and Standard VAE are fitted. Fossils contribute to reconstruction and KL; tree distance loss and phylogenetic evaluation use only extant taxa. The selected PHYLTER model uses beta_z=0.0003, beta_y=0.001, eta=6, and 6+2 latent dimensions. Standard VAE uses beta=0.0001.
-    '''), *bootstrap(archive), *paths_cell()]
+    '''), *setup]
     for dataset in ("rea", "sea"):
         cells.extend([md(f'''
             ## Train {dataset.upper()} — all extant and fossil taxa
@@ -136,11 +151,12 @@ def training(archive):
     return cells
 
 
-def cross_validation(archive):
+def cross_validation(archive, *, setup=None):
+    setup = [*bootstrap(archive), *paths_cell()] if setup is None else setup
     return [md('''
         # PHYLTER — cross-validation and model comparisons (Colab)
         Run independently of final all-taxa training. Family-blocked CV and the Random tree experiment use only REA extant taxa (141 species), so fossil morphology and held-out families cannot enter outer-fold training. Paper mode uses five outer folds, four inner folds, four seeds for PHYLTER/VAE, and 20 whole-tree tip-label permutations.
-    '''), *bootstrap(archive), *paths_cell(), md('''
+    '''), *setup, md('''
         ## Prepare the extant-only evaluation data and fold plan
     '''), code('''
         display(pd.DataFrame([prepare_and_check("rea", CONFIGS["cv"], extant_only=True)]))
@@ -185,11 +201,12 @@ def cross_validation(archive):
     ''')]
 
 
-def figures(archive):
+def figures(archive, *, setup=None):
+    setup = [*bootstrap(archive), *paths_cell()] if setup is None else setup
     return [md('''
         # PHYLTER — analysis and manuscript figures (Colab)
         This notebook uses saved training results. For the initial all-taxa smoke check, run the final-training notebook first; the full-model figures can be drawn without running CV. Set `RUN_FIGURE_2=True` after the cross-validation notebook is complete. Paper mode defaults to reproducing all implemented figures. Manually assembled diagrams and Excel tables remain separate.
-    '''), *bootstrap(archive), *paths_cell(), md('''
+    '''), *setup, md('''
         ## Optional simulated fossils and Main Fig. 2
         Requires saved CV PHYLTER, Standard VAE and Random tree checkpoints/results. The simulation uses the unmasked reference baseline and positive target total missingness fractions. Results are saved before the figure is drawn.
     '''), code('''

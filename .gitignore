@@ -7,6 +7,9 @@ __pycache__/
 venv/
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/Reeder2015_morphology_with_taxonomy_by_species.xlsx
+!data/raw/Simoes_2026_morphological_matrix.xlsx
+!data/raw/Zheng_Wiens_2016_SerpentesSister.newick
 data/interim/*
 !data/interim/.gitkeep
 data/processed/*
